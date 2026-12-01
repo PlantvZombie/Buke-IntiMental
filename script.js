@@ -51,9 +51,16 @@ const brainTrainRaw = [
     'Dear mommy and daddy, I love you.',
     'They asked if I was seven, but I said I am four! I am very smart.',
     'Their last hope is dead.',
+    'I think I eated a bug!',
+    'The apple fell out of the tree and hit me on the knee.',
+    'Over there, a pear!',
+    'I rhyme rhyme with lime. It is time to crime.',
+    'Well…I don’t poop my pants anymore…',
+    'I grew thirty pounds taller today!',
+
 ];
 
-const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They', 'And', 'He', 'Periods', 'Little', 'Dear', 'One', 'Sonion', 'Who', 'Man', 'It', 'Their'];
+const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They', 'And', 'He', 'Periods', 'Little', 'Dear', 'One', 'Sonion', 'Who', 'Man', 'It', 'Their', 'Well'];
 
 //let startingDict2 = []; this can come back at a later date
 
@@ -125,7 +132,7 @@ class MarkovGenerator
         }
         for (let i = 0; i < words.length; i++)
         {
-            if (words[i] == '.' || words[i] == ',' || words[i] == '!' || words[i] == '?')
+            if (words[i] == '.' || words[i] == ',' || words[i] == '!' || words[i] == '?' || words[i] == '…')
             {
                 words[i-1] += words[i];
                 words.splice(i, 1);

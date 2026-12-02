@@ -5,13 +5,17 @@ const bukeWords = document.getElementById('wordText');
 
 const bukeImg = document.getElementById('bukeImg');
 const skimmingButton = document.getElementById('skimming'); // the whole button + text
+const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
+const toggleAutoF = document.getElementById('toggleComplete'); // the whole switch div
 
 const logerBuke = document.getElementById('longer');
 const skimming = document.getElementById('skimmer'); // just the button
+const autoRead = document.getElementById('reader');
 
 let knowledge = 0, mental = 0, words = 0, maxWords = 0, startingWords = 0;
 let maxWordIncreaser = 0, logerCost = 1;
 let wordsRead = 1;
+let wordsSec = 0, autoCost = 5, autoReading = false, stopReading = true;
 let text = [];
 
 const brainTrainRaw = [
@@ -57,6 +61,10 @@ const brainTrainRaw = [
     'I rhyme rhyme with lime. It is time to crime.',
     'Well…I don’t poop my pants anymore…',
     'I grew thirty pounds taller today!',
+    'I like to think that the birds are flying high tonight.',
+    'I am the tree person and I speak for the trees and the trees speak for me and give me back massages in exchange for my services.',
+    'Once…twice…three times…it happened.',
+    'There was once a tall alpha named Lexicographer and she ruled the world.',
 
 ];
 
@@ -168,6 +176,39 @@ skimmingButton.addEventListener('10iq', () => {
         }
     })
 })
+
+autoRead.addEventListener('click', () => {
+    if (!(knowledge < autoCost))
+        {
+            if (!autoReading)
+            {
+                homunculusReading();
+                autoReading = true;
+                toggleAutoF.style.visibility = 'visible';
+            }
+            wordsSec++;
+            knowledge = parseFloat((knowledge - autoCost).toFixed(3));
+            autoCost = parseFloat((autoCost * 2.5).toFixed(3));
+            autoRead.innerHTML = `${autoCost} Knowledge!`;
+            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        } 
+})
+autoFinish.addEventListener('click', () => {
+    stopReading = !stopReading;
+})
+
+function homunculusReading()
+{
+    if (!stopReading)
+    {
+        reading();
+    }
+    else if (words > 1)
+    {
+        reading();
+    }
+    setTimeout(homunculusReading, 1000/wordsSec);
+}
 
 function reading() 
 {

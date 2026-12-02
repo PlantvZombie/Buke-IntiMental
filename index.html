@@ -8,10 +8,10 @@
         <style>
             .wordBox{
                 width: 325px;
-                height: 450px;
                 background-color: rgb(245, 235, 193);
                 border: 2px solid #974d10;
                 padding: 20px;
+                padding-bottom: 40px;
                 margin: 20px;
                 box-sizing: border-box;
             }
@@ -22,7 +22,7 @@
         <p id="knowledgeLabel">Placeholder</p>
         <p id="mentalCounter" title="Your knowledge gain is being multiplied by 1.0">0 IQ</p>
 
-        <img id="bukeImg" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA1do1MbjNDt2mWwNhLQTTgSw6RqREWtjzPDxXMc7Ilb0OsrU_aZNwtjk&s=10" width="400px" height="300px" style="margin-inline: auto;"/>
+        <img id="bukeImg" oncontextmenu="return false;" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA1do1MbjNDt2mWwNhLQTTgSw6RqREWtjzPDxXMc7Ilb0OsrU_aZNwtjk&s=10" width="400px" height="300px" style="margin-inline: auto;"/>
 
         <p id="wordsLabel">Placeholder</p>
         <div class="wordBox" style="position: absolute; top: 5%; left: 35%;">
@@ -34,9 +34,47 @@
                 Loger Bukes
                 <button id="longer">1 Knowledge!</button>
             </div>
-            <div id="skimming" style="visibility: hidden;">
+            <div id="skimming" style="visibility: hidden; order: 10;">
                 Skimming
                 <button id="skimmer">15 Knowledge!</button>
+            </div>
+            <div id="autoRead">
+                Homunculus Absorption
+                <button id="reader">5 Knowledge!</button>
+                <div id="toggleComplete" style="visibility: hidden; user-select: none;">
+                    Finish Bukes:
+                    <label style="position: relative; display: inline-block; width: 45px; height: 20px; flex-shrink: 0;">
+                        <input id="autoComplete" type="checkbox" role="switch" style="opacity: 0; width: 0; height: 0;">
+                        <span class="slider"></span>
+                        <style>
+                            .slider {
+                                position: absolute;
+                                cursor: pointer;
+                                inset: 0;
+                                background-color: #ccc;
+                                border-radius: 34px;
+                                transition: 0.1s;
+                            }
+                            .slider::before {
+                                position: absolute;
+                                content: "";
+                                height: 16px;
+                                width: 16px;
+                                left: 4px;
+                                bottom: 2px;
+                                background-color: white;
+                                border-radius: 50%;
+                                transition: 0.1s;
+                            }
+                            input:checked + .slider {
+                                background-color: #974d10;
+                            }
+                            input:checked + .slider::before {
+                                transform: translateX(22px);
+                            }
+                        </style>
+                    </label>
+                </div>
             </div>
         </div>
 

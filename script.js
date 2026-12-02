@@ -3,6 +3,8 @@ const mentalLabel = document.getElementById('mentalCounter');
 const wordsLabel = document.getElementById('wordsLabel');
 const bukeWords = document.getElementById('wordText');
 
+let abortion = new AbortController();
+
 const bukeImg = document.getElementById('bukeImg');
 const skimmingButton = document.getElementById('skimming'); // the whole button + text
 const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
@@ -65,6 +67,7 @@ const brainTrainRaw = [
     'I am the tree person and I speak for the trees and the trees speak for me and give me back massages in exchange for my services.',
     'Once…twice…three times…it happened.',
     'There was once a tall alpha named Lexicographer and she ruled the world.',
+    'I hope that that that had had anguish in the past has peas in the present.',
 
 ];
 
@@ -107,7 +110,17 @@ class MarkovGenerator
         while (words.length < length)
         {
             const context = words.slice(-this.context).join(' ');
-            const possibilities = this.chain[context];
+            let possibilities = this.chain[context];
+            if (words[-1] == words[-2] == words[-3])
+            {
+                for (let i = 0; i < possibilities.length; i++)
+                {
+                    if (possibilities[i] == words[-1])
+                    {
+                        possibilities.splice(i,1);
+                    }
+                }
+            }
             if (!possibilities || possibilities.length === 0)
             {
                 words.push(startingDict[Math.floor(Math.random() * startingDict.length)]);
@@ -121,10 +134,20 @@ class MarkovGenerator
             console.log(context);
             console.log(words);
         }
-    while (words[words.length-1] != '.' && words[words.length-1] != '!' && words[words.length-1] != '?')
+        while (words[words.length-1] != '.' && words[words.length-1] != '!' && words[words.length-1] != '?')
         {
             const context = words.slice(-this.context).join(' ');
-            const possibilities = this.chain[context];
+            let possibilities = this.chain[context];
+            if (words[-1] == words[-2] == words[-3])
+            {
+                for (let i = 0; i < possibilities.length; i++)
+                {
+                    if (possibilities[i] == words[-1])
+                    {
+                        possibilities.splice(i,1);
+                    }
+                }
+            }
             if (!possibilities || possibilities.length === 0)
             {
                 words.push(startingDict[Math.floor(Math.random() * startingDict.length)]);
@@ -201,25 +224,25 @@ function homunculusReading()
 {
     if (!stopReading)
     {
-        reading();
+        reading(1);
     }
     else if (words > 1)
     {
-        reading();
+        reading(1);
     }
     setTimeout(homunculusReading, 1000/wordsSec);
 }
 
-function reading() 
+function reading(amount) 
 {
-    for (i = 0; i < wordsRead; i++)
+    for (i = 0; i < amount; i++)
     {
         text[startingWords-words] = `<span style = "color: #b9b285ff;">${text[startingWords-words]}</span>`;
         words -= 1;
     }
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
-    if (words < 1) {knowledge = parseFloat((knowledge + ((startingWords/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; bukeImg.removeEventListener('click', reading); newBuke();}
+    if (words < 1) {knowledge = parseFloat((knowledge + ((startingWords/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
 }
 
 function newBuke()
@@ -239,7 +262,7 @@ function newBuke()
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
 
-    bukeImg.addEventListener('click', reading);
+    bukeImg.addEventListener('click', () => { reading(wordsRead); }, {signal: abortion.signal});
 }
 
 newBuke();

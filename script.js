@@ -201,7 +201,7 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
             {
-                const gain = Math.round((Math.random()*(rand1.toString().length + rand2.toString().length))*Math.pow(2.5,mental.toString().length-2));
+                const gain = Math.round(Math.round(Math.random()*(rand1.toString().length + rand2.toString().length)+1)*Math.pow(2.5,mental.toString().length-2));
                 mental += gain;
                 iqGainBox.style.display = 'block';
                 iqGain.innerHTML = `+${gain} IQ!`;

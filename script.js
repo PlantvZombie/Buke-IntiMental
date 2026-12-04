@@ -201,7 +201,7 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
             {
-                const gain = Math.round((rand1.toString().length + rand2.toString().length)*Math.pow(2.5,mental.toString().length-2));
+                const gain = Math.round((Math.random()*(rand1.toString().length + rand2.toString().length))*Math.pow(2.5,mental.toString().length-2));
                 mental += gain;
                 iqGainBox.style.display = 'block';
                 iqGain.innerHTML = `+${gain} IQ!`;
@@ -280,7 +280,7 @@ function reading(amount)
     }
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
-    if (words < 1) {knowledge = parseFloat((knowledge + ((startingWords/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
+    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,1.1)/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
 }
 
 function newBuke()

@@ -128,17 +128,9 @@ class MarkovGenerator
         {
             const context = words.slice(-this.context).join(' ');
             let possibilities = this.chain[context];
-            console.log(words[words.length-2]);
-            console.log(words[words.length-3]);
             if (context == words[words.length-2] && context == words[words.length-3])
             {
-                for (let i = 0; i < possibilities.length; i++)
-                {
-                    if (possibilities[i] == context)
-                    {
-                        possibilities.splice(i,1);
-                    }
-                }
+                possibilities = possibilities.filter(word => word != context);
             }
             if (!possibilities || possibilities.length === 0)
             {
@@ -159,13 +151,7 @@ class MarkovGenerator
             let possibilities = this.chain[context];
             if (context == words[words.length-2] && context == words[words.length-3])
             {
-                for (let i = 0; i < possibilities.length; i++)
-                {
-                    if (possibilities[i] == context)
-                    {
-                        possibilities.splice(i,1);
-                    }
-                }
+               possibilities = possibilities.filter(word => word != context);
             }
             if (!possibilities || possibilities.length === 0)
             {
@@ -215,7 +201,7 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
             {
-                const gain = Math.round((rand1.toString().length + rand2.toString().length)*Math.pow(2.5,mental.length-2));
+                const gain = Math.round((rand1.toString().length + rand2.toString().length)*Math.pow(2.5,mental.toString().length-2));
                 mental += gain;
                 iqGainBox.style.display = 'block';
                 iqGain.innerHTML = `+${gain} IQ!`;
@@ -263,7 +249,7 @@ autoRead.addEventListener('click', () => {
             }
             wordsSec++;
             knowledge = parseFloat((knowledge - autoCost).toFixed(3));
-            autoCost = parseFloat((Math.pow(autoCost, Math.pow(1.5, Math.sqrt(wordsSec)))).toFixed(3));
+            autoCost = parseFloat((Math.pow(5, Math.pow(1.5, Math.sqrt(wordsSec)))).toFixed(3));
             autoRead.innerHTML = `${autoCost} Knowledge!`;
             knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
         } 

@@ -9,10 +9,12 @@ const bukeImg = document.getElementById('bukeImg');
 const skimmingButton = document.getElementById('skimming'); // the whole button + text
 const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
 const toggleAutoF = document.getElementById('toggleComplete'); // the whole switch div
+const mitosisField = document.getElementById('autoDoubler');
 
 const logerBuke = document.getElementById('longer');
 const skimming = document.getElementById('skimmer'); // just the button
 const autoRead = document.getElementById('reader');
+const mitosis = document.getElementById('mitosis');
 
 const iqTest = document.getElementById('iqTest');
 const iqQuestion = document.getElementById('iqQuestion');
@@ -35,6 +37,7 @@ let knowledge = 0, mental = 0, words = 0, maxWords = 0, startingWords = 0;
 let maxWordIncreaser = 0, logerCost = 1;
 let wordsRead = 1;
 let wordsSec = 0, autoCost = 5, autoReading = false, stopReading = true;
+let homunculusMult = 1;
 let text = [];
 
 const brainTrainRaw = [
@@ -257,7 +260,6 @@ autoRead.addEventListener('click', () => {
 autoFinish.addEventListener('click', () => {
     stopReading = !stopReading;
 })
-
 function homunculusReading()
 {
     if (!stopReading)
@@ -268,8 +270,22 @@ function homunculusReading()
     {
         reading(1);
     }
-    setTimeout(homunculusReading, 1000/wordsSec);
+    setTimeout(homunculusReading, 1000/(wordsSec*homunculusMult));
 }
+
+mitosisField.addEventListener('100iq', () => {
+    mitosisField.style.display = 'block';
+    mitosis.addEventListener('click', () => {
+        if (!(knowledge < 5000))
+        {
+            homunculusMult++;
+            knowledge = parseFloat((knowledge - 5000).toFixed(3));
+            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            mitosisField.remove();
+        }
+    })
+})
+
 
 function reading(amount) 
 {
@@ -288,6 +304,10 @@ function newBuke()
     if (mental == 10) 
     {
         skimmingButton.dispatchEvent(new Event('10iq'));
+    }
+    if (mental == 100)
+    {
+        mitosisField.dispatchEvent(new Event('100iq'));
     }
     maxWords = 100 + maxWordIncreaser;
     words = Math.round(Math.random() * maxWords) + 1;

@@ -26,6 +26,10 @@ const trueReader = document.getElementById('trueReader');
 const trueReaderButton = document.getElementById('trueReaderBut');
 let clicks = 0, countClicks = false;
 
+const genius = document.getElementById('genius');
+const geniusButton = document.getElementById('geniusButton');
+let knowledgeScaler = 0.125;
+
 const iqTest = document.getElementById('iqTest');
 const iqQuestion = document.getElementById('iqQuestion');
 const iqTestButton = document.getElementById('iqTestButton');
@@ -413,6 +417,19 @@ trueReaderButton.addEventListener('click', () => {
     }
 })
 
+genius.addEventListener('300iq', () => {
+    genius.style.display = 'block';
+    geniusButton.addEventListener('click', () => {
+        if (!(knowledge < 100000))
+        {
+            knowledgeScaler = 0.2;
+            knowledge = parseFloat((knowledge - 100000).toFixed(3));
+            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            genius.remove();
+        }
+    })
+})
+
 
 function reading(amount) 
 {
@@ -423,7 +440,7 @@ function reading(amount)
     }
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
-    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,0.125)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
+    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,knowledgeScaler)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
 }
 
 function newBuke()
@@ -436,6 +453,12 @@ function newBuke()
     {
         mitosisField.dispatchEvent(new Event('100iq'));
     }
+    if (mental > 299 && genius)
+    {
+        genius.dispatchEvent(new Event('300iq'));
+    }
+
+
     if (knowledge < 0)
     {
         knowledge = 0;

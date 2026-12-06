@@ -6,15 +6,25 @@ const bukeWords = document.getElementById('wordText');
 let abortion = new AbortController();
 
 const bukeImg = document.getElementById('bukeImg');
-const skimmingButton = document.getElementById('skimming'); // the whole button + text
-const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
-const toggleAutoF = document.getElementById('toggleComplete'); // the whole switch div
-const mitosisField = document.getElementById('autoDoubler');
 
 const logerBuke = document.getElementById('longer');
+let maxWordIncreaser = 0, logerCost = 1;
+
+const skimmingButton = document.getElementById('skimming'); // the whole button + text
 const skimming = document.getElementById('skimmer'); // just the button
+
+const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
+const toggleAutoF = document.getElementById('toggleComplete'); // the whole switch div
 const autoRead = document.getElementById('reader');
+let wordsSec = 0, autoCost = 5, autoReading = false, stopReading = true;
+
+const mitosisField = document.getElementById('autoDoubler');
 const mitosis = document.getElementById('mitosis');
+let homunculusMult = 1;
+
+const trueReader = document.getElementById('trueReader');
+const trueReaderButton = document.getElementById('trueReaderBut');
+let clicks = 0, countClicks = false;
 
 const iqTest = document.getElementById('iqTest');
 const iqQuestion = document.getElementById('iqQuestion');
@@ -22,9 +32,13 @@ const iqTestButton = document.getElementById('iqTestButton');
 const iqAnswer = document.getElementById('iqAnswer');
 const iqGainBox = document.getElementById('iqGainBox');
 const iqGain = document.getElementById('iqGain');
-const operatorListRaw = ['+', '-'];
-const operatorList = {'+': (a,b) => a + b, '-': (a,b) => a - b};
-let rand1 = 0, rand2 = 0, operator; // the random numbers for the equation
+const doubleNegativeQ = document.getElementById('doubleNegativeQ');
+const yesornoDouble = document.getElementById('yesornoDouble');
+const iqYes = document.getElementById('iqYes');
+const iqNo = document.getElementById('iqNo');
+let operatorListRaw = ['+', '-'];
+const operatorList = {'+': (a,b) => a + b, '-': (a,b) => a - b, '*': (a,b) => a * b};
+let rand1 = 0, rand2 = 0, operator, gain = 0; // the random numbers for the equation
 function calculate(num1, op, num2)
 {
     if (operatorList[op])
@@ -34,10 +48,7 @@ function calculate(num1, op, num2)
 }
 
 let knowledge = 0, mental = 0, words = 0, maxWords = 0, startingWords = 0;
-let maxWordIncreaser = 0, logerCost = 1;
 let wordsRead = 1;
-let wordsSec = 0, autoCost = 5, autoReading = false, stopReading = true;
-let homunculusMult = 1;
 let text = [];
 
 const brainTrainRaw = [
@@ -184,6 +195,7 @@ class MarkovGenerator
 const thinker = new MarkovGenerator(1);
 thinker.train(brainTrainRaw);
 
+
 let costParam = (1 + Math.floor(mental/50));
 iqTestButton.addEventListener('click', () => {
     if (!(knowledge < 10*costParam))
@@ -208,17 +220,20 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
     {
-        const gain = Math.round((Math.random()*1.5*(rand1.toString().length + rand2.toString().length)+costParam)*Math.pow(2,mental.toString().length-1));
-        mental += gain;
+        gain = Math.round((Math.random()*1.5*(rand1.toString().length + rand2.toString().length)+costParam)*Math.pow(2,mental.toString().length-1));
+        if (mental.toString().length > 1 && gain > Math.pow(mental.toString().length, 3))
+        {
+            gain = Math.pow(mental.toString().length, 3);
+        }
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `+${gain} IQ!`;
-        mentalLabel.innerHTML = `${mental} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
         iqTest.style.display = 'none';
         iqAnswer.removeEventListener('keydown', answerChecker);
         iqAnswer.value = "";
-        iqTestButton.style.display = 'block';
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        doubleNegativeQ.style.display = 'block';
+        yesornoDouble.style.display = 'block';
+        iqYes.addEventListener('click', yesDouble);
+        iqNo.addEventListener('click', noDouble);
     }
     else if (event.key === "Enter")
     {
@@ -230,8 +245,79 @@ function answerChecker(event)
         iqAnswer.removeEventListener('keydown', answerChecker);
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
+        costParam = (1 + Math.floor(mental/50));
         iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
     }
+}
+
+function yesDouble()
+{
+    iqNo.removeEventListener('click', noDouble);
+    iqYes.removeEventListener('click', yesDouble);
+    doubleNegativeQ.style.display = 'none';
+    yesornoDouble.style.display = 'none';
+    iqGainBox.style.display = 'none';
+    rand1 = Math.round(Math.random() * mental);
+    if (Math.floor(Math.random() * 2) == 1)
+    {
+        rand1 = rand1 * -1;
+    }
+    rand2 = Math.round(Math.random() * mental);
+    if (Math.floor(Math.random() * 2) == 1)
+    {
+        rand2 = rand2 * -1;
+    }
+    operatorListRaw.push('*');
+    operator = operatorListRaw[Math.floor(Math.random() * operatorListRaw.length)];
+    iqTest.style.display = 'block';
+    iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
+    iqAnswer.addEventListener('keydown', doubleAnswer);
+}   
+function doubleAnswer(event)
+{
+    if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
+    {
+        mental = mental + 2*gain;
+        iqGainBox.style.display = 'block';
+        iqGain.innerHTML = `+${2*gain} IQ!`;
+        mentalLabel.innerHTML = `${mental} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+        iqTest.style.display = 'none';
+        operatorListRaw.pop();
+        iqAnswer.removeEventListener('keydown', doubleAnswer);
+        iqAnswer.value = "";
+        iqTestButton.style.display = 'block';
+        costParam = (1 + Math.floor(mental/50));
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+    }
+    else if (event.key === "Enter")
+    {
+        mental = mental - 2*gain;
+        iqGainBox.style.display = 'block';
+        iqGain.innerHTML = `Wrong! -${2*gain} IQ!`;
+        mentalLabel.innerHTML = `${mental} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+        iqTest.style.display = 'none';
+        iqAnswer.removeEventListener('keydown', doubleAnswer);
+        iqAnswer.value = "";
+        iqTestButton.style.display = 'block';
+        costParam = (1 + Math.floor(mental/50));
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+    }
+}
+
+function noDouble()
+{
+    iqYes.removeEventListener('click', yesDouble);
+    iqNo.removeEventListener('click', noDouble);
+    doubleNegativeQ.style.display = 'none';
+    yesornoDouble.style.display = 'none';
+    mental += gain;
+    mentalLabel.innerHTML = `${mental} IQ`; 
+    mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+    iqTestButton.style.display = 'block';
+    costParam = (1 + Math.floor(mental/50));
+    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
 }
 
 
@@ -247,7 +333,7 @@ logerBuke.addEventListener('click', () => {
 })
 
 skimmingButton.addEventListener('10iq', () => {
-    skimmingButton.style.visibility = 'visible';
+    skimmingButton.style.display = 'block';
     skimming.addEventListener('click', () => {
         if (!(knowledge < 15))
         {
@@ -266,7 +352,7 @@ autoRead.addEventListener('click', () => {
             {
                 homunculusReading();
                 autoReading = true;
-                toggleAutoF.style.visibility = 'visible';
+                toggleAutoF.style.display = 'block';
             }
             wordsSec++;
             knowledge = parseFloat((knowledge - autoCost).toFixed(3));
@@ -308,6 +394,16 @@ mitosisField.addEventListener('100iq', () => {
     })
 })
 
+trueReaderButton.addEventListener('click', () => {
+    if (!(knowledge < 100))
+    {
+        countClicks = true;
+        knowledge = parseFloat((knowledge - 100).toFixed(3));
+        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        trueReader.remove();
+    }
+})
+
 
 function reading(amount) 
 {
@@ -335,6 +431,8 @@ function newBuke()
     {
         knowledge = 0;
     }
+
+    costParam = (1 + Math.floor(mental/50));
     maxWords = 100 + maxWordIncreaser;
     words = Math.round(Math.random() * maxWords) + 1;
     
@@ -348,7 +446,17 @@ function newBuke()
 
     iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
 
-    bukeImg.addEventListener('click', () => { reading(wordsRead); }, {signal: abortion.signal});
+    bukeImg.addEventListener('click', () => { 
+        reading(wordsRead); 
+        if (countClicks)
+        {
+            clicks++;
+            if (clicks % 200 == 0)
+            {
+                wordsRead++;
+            }
+        }
+    }, {signal: abortion.signal});
 }
 
 newBuke();

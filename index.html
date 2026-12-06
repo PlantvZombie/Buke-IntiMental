@@ -34,14 +34,14 @@
                 Loger Bukes
                 <button id="longer">1 Knowledge!</button>
             </div>
-            <div id="skimming" style="visibility: hidden; order: 10;">
+            <div id="skimming" style="display: none; order: 2;">
                 Skimming
                 <button id="skimmer">15 Knowledge!</button>
             </div>
             <div id="autoRead">
                 Homunculus Absorption
                 <button id="reader">5 Knowledge!</button>
-                <div id="toggleComplete" style="visibility: hidden; user-select: none;">
+                <div id="toggleComplete" style="display: none; user-select: none;">
                     Finish Bukes:
                     <label style="position: relative; display: inline-block; width: 45px; height: 20px; flex-shrink: 0;">
                         <input id="autoComplete" autocomplete="off" type="checkbox" role="switch" style="opacity: 0; width: 0; height: 0;">
@@ -80,12 +80,16 @@
                 Homunculus Mitosis
                 <button id="mitosis">5000 Knowledge!</button>
             </div>
+            <div id="trueReader" style="order: 2;">
+                True Reader
+                <button id="trueReaderBut">100 Knowledge!</button>
+            </div>
         </div>
 
         <div style="position: absolute; bottom: 10%; right: 5%; display: flex; flex-direction: column; align-items: center; gap: 8px;">
             IQ Test
             <div id="iqTest" style="display: none;">
-                <p id="iqQuestion" style="text-align: center;"></p>
+                <p id="iqQuestion" style="text-align: center; margin: 0;"></p>
                 <input id="iqAnswer" type="number" style="width: 100px; text-align: center;">
                 <style>
                     input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
@@ -94,7 +98,12 @@
                 </style>
             </div>
             <div id="iqGainBox" style="display: none;">
-                <p id="iqGain"></p>
+                <p id="iqGain" style="margin: 0;"></p>
+            </div>
+            <p id="doubleNegativeQ" style="display: none; margin: 0;">Double or Negative?</p>
+            <div id="yesornoDouble" style="display: none; flex-direction: row; gap: 20px;">
+                <button id="iqYes">Yes</button>
+                <button id="iqNo">No</button>
             </div>
             <div>
                 <button id="iqTestButton">10 Knowledge, 1 IQ!</button>

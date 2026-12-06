@@ -257,18 +257,26 @@ function yesDouble()
     doubleNegativeQ.style.display = 'none';
     yesornoDouble.style.display = 'none';
     iqGainBox.style.display = 'none';
-    rand1 = Math.round(Math.random() * mental);
+    operatorListRaw.push('*');
+    operator = operatorListRaw[Math.floor(Math.random() * operatorListRaw.length)];
+    if (operator == '*')
+    {
+        rand1 = Math.round(Math.random() * 100);
+        rand2 = Math.round(Math.random() * 100);
+    }
+    else
+    {
+        rand1 = Math.round(Math.random() * mental);
+        rand2 = Math.round(Math.random() * mental);
+    }
     if (Math.floor(Math.random() * 2) == 1)
     {
         rand1 = rand1 * -1;
     }
-    rand2 = Math.round(Math.random() * mental);
     if (Math.floor(Math.random() * 2) == 1)
     {
         rand2 = rand2 * -1;
     }
-    operatorListRaw.push('*');
-    operator = operatorListRaw[Math.floor(Math.random() * operatorListRaw.length)];
     iqTest.style.display = 'block';
     iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
     iqAnswer.addEventListener('keydown', doubleAnswer);
@@ -298,6 +306,7 @@ function doubleAnswer(event)
         mentalLabel.innerHTML = `${mental} IQ`; 
         mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
         iqTest.style.display = 'none';
+        operatorListRaw.pop();
         iqAnswer.removeEventListener('keydown', doubleAnswer);
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';

@@ -30,6 +30,9 @@ const genius = document.getElementById('genius');
 const geniusButton = document.getElementById('geniusButton');
 let knowledgeScaler = 0.125;
 
+const accelerateButton = document.getElementById('accelerateButton');
+let bukeIQMult = 1, accelerateCost = 75;
+
 const iqTest = document.getElementById('iqTest');
 const iqQuestion = document.getElementById('iqQuestion');
 const iqTestButton = document.getElementById('iqTestButton');
@@ -101,12 +104,17 @@ const brainTrainRaw = [
     'I like to think that the birds are flying high tonight.',
     'I am the tree person and I speak for the trees and the trees speak for me and give me back massages in exchange for my services.',
     'Once…twice…three times…it happened.',
-    'There was once a tall alpha named Lexicographer and she ruled the world.',
+    'There was once a tall alpha and she ruled the world.',
     'I hope that that that had had anguish in the past has peas in the present.',
     'Once upon a time there was a wizard and they were casting spells. They casted fireball and mud splash and greasy fingers and toenail remover. The wizard was fighting an evil dragon, and the spells weren’t working! The dragon regrew its toenails, it didn’t have fingers, it burned the mud, and the fire didn’t do anything to it! Then the wizard cast their most powerful spell, thinker, and the evil dragon got trapped in its thoughts and turned into stone. The day was saved and the wizard went back to their tower to go to sleep. Hooray!',
+    'My favorite type of hat is a bucket.',
+    'It may not seem like a hat, but it really is.',
+    'Buckets make you very safe when you wear them because they keep all of the dangerous things from hitting you on the head.',
+    'They also look cool because no one else wears buckets…they are very special.',
+
 ];
 
-const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They', 'And', 'He', 'Periods', 'Little', 'Dear', 'One', 'Sonion', 'Who', 'Man', 'It', 'Their', 'Well'];
+const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They', 'And', 'He', 'Periods', 'Little', 'Dear', 'One', 'Sonion', 'Who', 'Man', 'It', 'Their', 'Well', 'Then', 'My', 'Buckets', ];
 
 //let startingDict2 = []; this can come back at a later date
 
@@ -212,7 +220,7 @@ iqTestButton.addEventListener('click', () => {
         iqTest.style.display = 'block';
         iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
         knowledge = parseFloat((knowledge - 10*costParam).toFixed(3));
-        mental = mental - costParam;
+        mental = mental - 2*costParam;
         mentalLabel.innerHTML = `${mental} IQ`; 
         mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
         knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
@@ -224,7 +232,7 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
     {
-        gain = Math.round((Math.random()*1.5*(rand1.toString().length + rand2.toString().length)+costParam)*Math.pow(2,mental.toString().length-1));
+        gain = Math.round((Math.random()*(rand1.toString().length + rand2.toString().length)+costParam)*Math.pow(2,mental.toString().length-1));
         if (mental.toString().length > 1 && gain > Math.pow(mental.toString().length, 3))
         {
             gain = Math.pow(mental.toString().length, 3);
@@ -250,7 +258,7 @@ function answerChecker(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
     }
 }
 
@@ -270,8 +278,8 @@ function yesDouble()
     }
     else
     {
-        rand1 = Math.round(Math.random() * mental);
-        rand2 = Math.round(Math.random() * mental);
+        rand1 = Math.round(Math.random() * mental*100);
+        rand2 = Math.round(Math.random() * mental*100);
     }
     if (Math.floor(Math.random() * 2) == 1)
     {
@@ -300,7 +308,7 @@ function doubleAnswer(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
     }
     else if (event.key === "Enter")
     {
@@ -315,7 +323,7 @@ function doubleAnswer(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
     }
 }
 
@@ -330,7 +338,7 @@ function noDouble()
     mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
     iqTestButton.style.display = 'block';
     costParam = (1 + Math.floor(mental/50));
-    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
 }
 
 
@@ -430,6 +438,17 @@ genius.addEventListener('300iq', () => {
     })
 })
 
+accelerateButton.addEventListener('click', () => {
+    if (!(knowledge < accelerateCost))
+    {
+        bukeIQMult++;
+        knowledge = parseFloat((knowledge - accelerateCost).toFixed(3));
+        accelerateCost = parseFloat((Math.pow(75, Math.pow(1.45, Math.pow(bukeIQMult, 2/3)))).toFixed(3));
+        accelerateButton.innerHTML = `${accelerateCost} Knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+    }
+})
+
 
 function reading(amount) 
 {
@@ -440,7 +459,7 @@ function reading(amount)
     }
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
-    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,knowledgeScaler)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += 1; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
+    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,knowledgeScaler)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += bukeIQMult; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
 }
 
 function newBuke()

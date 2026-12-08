@@ -10,6 +10,10 @@ const bukeImg = document.getElementById('bukeImg');
 const logerBuke = document.getElementById('longer');
 let maxWordIncreaser = 0, logerCost = 1;
 
+const superLoge = document.getElementById('superLoge');
+const superButton = document.getElementById('superButton');
+let maxWordMult = 1;
+
 const skimmingButton = document.getElementById('skimming'); // the whole button + text
 const skimming = document.getElementById('skimmer'); // just the button
 
@@ -27,6 +31,7 @@ const trueReaderButton = document.getElementById('trueReaderBut');
 let clicks = 0, countClicks = false;
 
 const genius = document.getElementById('genius');
+const geniusText = document.getElementById('geniusText');
 const geniusButton = document.getElementById('geniusButton');
 let knowledgeScaler = 0.125;
 
@@ -111,7 +116,7 @@ const brainTrainRaw = [
     'It may not seem like a hat, but it really is.',
     'Buckets make you very safe when you wear them because they keep all of the dangerous things from hitting you on the head.',
     'They also look cool because no one else wears buckets…they are very special.',
-
+    'I fill people’s buckets with water.',
 ];
 
 const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They', 'And', 'He', 'Periods', 'Little', 'Dear', 'One', 'Sonion', 'Who', 'Man', 'It', 'Their', 'Well', 'Then', 'My', 'Buckets', ];
@@ -220,7 +225,7 @@ iqTestButton.addEventListener('click', () => {
         iqTest.style.display = 'block';
         iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
         knowledge = parseFloat((knowledge - 10*costParam).toFixed(3));
-        mental = mental - 2*costParam;
+        mental = mental - costParam;
         mentalLabel.innerHTML = `${mental} IQ`; 
         mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
         knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
@@ -258,7 +263,11 @@ function answerChecker(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
+        if (costParam < 1)
+        {
+            costParam = 1;
+        }
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
     }
 }
 
@@ -308,7 +317,11 @@ function doubleAnswer(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
+        if (costParam < 1)
+        {
+            costParam = 1;
+        }
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
     }
     else if (event.key === "Enter")
     {
@@ -323,7 +336,11 @@ function doubleAnswer(event)
         iqAnswer.value = "";
         iqTestButton.style.display = 'block';
         costParam = (1 + Math.floor(mental/50));
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
+        if (costParam < 1)
+        {
+            costParam = 1;
+        }
+        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
     }
 }
 
@@ -338,7 +355,11 @@ function noDouble()
     mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
     iqTestButton.style.display = 'block';
     costParam = (1 + Math.floor(mental/50));
-    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${2*costParam} IQ!`;
+    if (costParam < 1)
+    {
+        costParam = 1;
+    }
+    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
 }
 
 
@@ -351,6 +372,19 @@ logerBuke.addEventListener('click', () => {
         logerBuke.innerHTML = `${logerCost} Knowledge!`;
         knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
     }
+})
+
+superLoge.addEventListener('250k', () => {
+    superLoge.style.display = 'block';
+    superButton.addEventListener('click', () => {
+        if (!(knowledge < 1000000))
+        {
+            maxWordMult++;
+            knowledge = parseFloat((knowledge - 1000000).toFixed(3));
+            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            superLoge.remove();
+        }
+    })
 })
 
 skimmingButton.addEventListener('10iq', () => {
@@ -427,16 +461,32 @@ trueReaderButton.addEventListener('click', () => {
 
 genius.addEventListener('300iq', () => {
     genius.style.display = 'block';
-    geniusButton.addEventListener('click', () => {
-        if (!(knowledge < 100000))
-        {
-            knowledgeScaler = 0.2;
-            knowledge = parseFloat((knowledge - 100000).toFixed(3));
-            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
-            genius.remove();
-        }
-    })
+    geniusButton.addEventListener('click', geniusScaler);
 })
+function geniusScaler()
+{
+   if (!(knowledge < 100000))
+    {
+        knowledgeScaler = 0.2;
+        knowledge = parseFloat((knowledge - 100000).toFixed(3));
+        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        geniusButton.removeEventListener('click', geniusScaler);
+        geniusText.innerText = "Super Genius";
+        geniusButton.innerHTML = `10000000 Knowledge!`
+        geniusButton.addEventListener('click', superGeniusScaler);
+    } 
+}
+function superGeniusScaler()
+{
+    if (!(knowledge < 10000000))
+    {
+        knowledgeScaler = 0.25;
+        knowledge = parseFloat((knowledge - 10000000).toFixed(3));
+        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        geniusButton.removeEventListener('click', superGeniusScaler);
+        genius.remove();
+    } 
+}
 
 accelerateButton.addEventListener('click', () => {
     if (!(knowledge < accelerateCost))
@@ -464,6 +514,10 @@ function reading(amount)
 
 function newBuke()
 {
+    if (knowledge > 250000 && superLoge)
+    {
+        superLoge.dispatchEvent(new Event ('250k'));
+    }
     if (mental > 9 && skimmingButton) 
     {
         skimmingButton.dispatchEvent(new Event('10iq'));
@@ -484,7 +538,11 @@ function newBuke()
     }
 
     costParam = (1 + Math.floor(mental/50));
-    maxWords = 100 + maxWordIncreaser;
+    if (costParam < 1)
+    {
+        costParam = 1;
+    }
+    maxWords = (100 + maxWordIncreaser) * maxWordMult;
     words = Math.round(Math.random() * maxWords) + 1;
     
     text = thinker.writeText(startingDict[Math.floor(Math.random() * startingDict.length)], words);

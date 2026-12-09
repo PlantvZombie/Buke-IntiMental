@@ -33,6 +33,7 @@ let clicks = 0, countClicks = false;
 const genius = document.getElementById('genius');
 const geniusText = document.getElementById('geniusText');
 const geniusButton = document.getElementById('geniusButton');
+const geniusTextT = document.getElementById('geniusTextT');
 let knowledgeScaler = 0.125;
 
 const accelerateButton = document.getElementById('accelerateButton');
@@ -62,6 +63,67 @@ function calculate(num1, op, num2)
 let knowledge = 0, mental = 0, words = 0, maxWords = 0, startingWords = 0;
 let wordsRead = 1;
 let text = [];
+
+
+function addSeparators(num)
+{
+    let numArray = num.toString().split(''), residuals;;
+    for (let i = 0; i < numArray.length; i++)
+    {
+        if (numArray[i] == '.')
+        {
+            residuals = numArray.splice(i, numArray.length-i);
+        }
+    }
+    let numArrayinit = numArray.length;
+    if (numArray.length > 3)
+    {
+        if (numArray.length % 3 == 1)
+        {
+            numArray.splice(1, 0, " ");
+            let numIgnored = 1;
+            for (let i = numArrayinit - 1; i > numIgnored; i--)
+            {
+                if ((numArrayinit - i) % 3 == 0)
+                {
+                    numArray.splice(i+1, 0 , " ");
+                }
+            }
+        }
+        if (numArray.length % 3 == 2)
+        {
+            numArray.splice(2, 0, " ");
+            let numIgnored = 2;
+            for (let i = numArrayinit - 1; i > numIgnored; i--)
+            {
+                if ((numArrayinit - i) % 3 == 0)
+                {
+                    numArray.splice(i+1, 0 , " ");
+                }
+            }
+        }
+        if (numArray.length % 3 == 0)
+        {
+            let numIgnored = 0;
+            for (let i = numArrayinit - 1; i > numIgnored; i--)
+            {
+                if ((numArrayinit - i) % 3 == 0)
+                {
+                    numArray.splice(i, 0 , " ");
+                }
+            }
+        }
+    }
+    if (residuals)
+    {
+        return `${numArray.join('')}${residuals.join('')}`;
+    }
+    else
+    {
+        return `${numArray.join('')}`;
+    }
+}
+
 
 const brainTrainRaw = [
     'Once upon a time, there was a big tower.',
@@ -223,12 +285,12 @@ iqTestButton.addEventListener('click', () => {
         rand2 = Math.round(Math.random() * mental);
         operator = operatorListRaw[Math.floor(Math.random() * operatorListRaw.length)];
         iqTest.style.display = 'block';
-        iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
+        iqQuestion.innerHTML = `${addSeparators(rand1)} ${operator} ${addSeparators(rand2)}`;
         knowledge = parseFloat((knowledge - 10*costParam).toFixed(3));
         mental = mental - costParam;
-        mentalLabel.innerHTML = `${mental} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         iqAnswer.addEventListener('keydown', answerChecker);
     }
 })
@@ -243,7 +305,7 @@ function answerChecker(event)
             gain = Math.pow(mental.toString().length, 3);
         }
         iqGainBox.style.display = 'block';
-        iqGain.innerHTML = `+${gain} IQ!`;
+        iqGain.innerHTML = `+${addSeparators(gain)} IQ!`;
         iqTest.style.display = 'none';
         iqAnswer.removeEventListener('keydown', answerChecker);
         iqAnswer.value = "";
@@ -256,8 +318,8 @@ function answerChecker(event)
     {
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `Wrong! +0 IQ!`;
-        mentalLabel.innerHTML = `${mental} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+        mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         iqAnswer.removeEventListener('keydown', answerChecker);
         iqAnswer.value = "";
@@ -267,7 +329,7 @@ function answerChecker(event)
         {
             costParam = 1;
         }
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;
     }
 }
 
@@ -299,7 +361,7 @@ function yesDouble()
         rand2 = rand2 * -1;
     }
     iqTest.style.display = 'block';
-    iqQuestion.innerHTML = `${rand1} ${operator} ${rand2}`;
+    iqQuestion.innerHTML = `${addSeparators(rand1)} ${operator} ${addSeparators(rand2)}`;
     iqAnswer.addEventListener('keydown', doubleAnswer);
 }   
 function doubleAnswer(event)
@@ -308,9 +370,9 @@ function doubleAnswer(event)
     {
         mental = mental + 2*gain;
         iqGainBox.style.display = 'block';
-        iqGain.innerHTML = `+${2*gain} IQ!`;
-        mentalLabel.innerHTML = `${mental} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+        iqGain.innerHTML = `+${addSeparators(2*gain)} IQ!`;
+        mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         operatorListRaw.pop();
         iqAnswer.removeEventListener('keydown', doubleAnswer);
@@ -321,15 +383,15 @@ function doubleAnswer(event)
         {
             costParam = 1;
         }
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;
     }
     else if (event.key === "Enter")
     {
         mental = mental - 2*gain;
         iqGainBox.style.display = 'block';
-        iqGain.innerHTML = `Wrong! -${2*gain} IQ!`;
-        mentalLabel.innerHTML = `${mental} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+        iqGain.innerHTML = `Wrong! -${addSeparators(2*gain)} IQ!`;
+        mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
+        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         operatorListRaw.pop();
         iqAnswer.removeEventListener('keydown', doubleAnswer);
@@ -340,7 +402,7 @@ function doubleAnswer(event)
         {
             costParam = 1;
         }
-        iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+        iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;
     }
 }
 
@@ -351,15 +413,15 @@ function noDouble()
     doubleNegativeQ.style.display = 'none';
     yesornoDouble.style.display = 'none';
     mental += gain;
-    mentalLabel.innerHTML = `${mental} IQ`; 
-    mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`;
+    mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
+    mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
     iqTestButton.style.display = 'block';
     costParam = (1 + Math.floor(mental/50));
     if (costParam < 1)
     {
         costParam = 1;
     }
-    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+    iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;
 }
 
 
@@ -369,8 +431,8 @@ logerBuke.addEventListener('click', () => {
         knowledge = parseFloat((knowledge - logerCost).toFixed(3));
         maxWordIncreaser += 50;
         logerCost = parseFloat((logerCost * 1.5).toFixed(3));
-        logerBuke.innerHTML = `${logerCost} Knowledge!`;
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        logerBuke.innerHTML = `${addSeparators(logerCost)} Knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
     }
 })
 
@@ -381,7 +443,7 @@ superLoge.addEventListener('250k', () => {
         {
             maxWordMult++;
             knowledge = parseFloat((knowledge - 1000000).toFixed(3));
-            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
             superLoge.remove();
         }
     })
@@ -394,7 +456,7 @@ skimmingButton.addEventListener('10iq', () => {
         {
             wordsRead++;
             knowledge = parseFloat((knowledge - 15).toFixed(3));
-            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
             skimmingButton.remove();
         }
     })
@@ -412,8 +474,8 @@ autoRead.addEventListener('click', () => {
             wordsSec++;
             knowledge = parseFloat((knowledge - autoCost).toFixed(3));
             autoCost = parseFloat((Math.pow(5, Math.pow(1.5, Math.sqrt(wordsSec)))).toFixed(3));
-            autoRead.innerHTML = `${autoCost} Knowledge!`;
-            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            autoRead.innerHTML = `${addSeparators(autoCost)} Knowledge!`;
+            knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         } 
 })
 autoFinish.addEventListener('click', () => {
@@ -443,7 +505,7 @@ mitosisField.addEventListener('100iq', () => {
         {
             homunculusMult++;
             knowledge = parseFloat((knowledge - 5000).toFixed(3));
-            knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+            knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
             mitosisField.remove();
         }
     })
@@ -454,7 +516,7 @@ trueReaderButton.addEventListener('click', () => {
     {
         countClicks = true;
         knowledge = parseFloat((knowledge - 100).toFixed(3));
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         trueReader.remove();
     }
 })
@@ -469,10 +531,10 @@ function geniusScaler()
     {
         knowledgeScaler = 0.2;
         knowledge = parseFloat((knowledge - 100000).toFixed(3));
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         geniusButton.removeEventListener('click', geniusScaler);
-        geniusText.innerText = "Super Genius";
-        geniusButton.innerHTML = `10000000 Knowledge!`
+        geniusTextT.innerText = "Super Genius";
+        geniusButton.innerHTML = `10 000 000 Knowledge!`;
         geniusButton.addEventListener('click', superGeniusScaler);
     } 
 }
@@ -482,7 +544,7 @@ function superGeniusScaler()
     {
         knowledgeScaler = 0.25;
         knowledge = parseFloat((knowledge - 10000000).toFixed(3));
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         geniusButton.removeEventListener('click', superGeniusScaler);
         genius.remove();
     } 
@@ -494,8 +556,8 @@ accelerateButton.addEventListener('click', () => {
         bukeIQMult++;
         knowledge = parseFloat((knowledge - accelerateCost).toFixed(3));
         accelerateCost = parseFloat((Math.pow(75, Math.pow(1.45, Math.pow(bukeIQMult, 2/3)))).toFixed(3));
-        accelerateButton.innerHTML = `${accelerateCost} Knowledge!`;
-        knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+        accelerateButton.innerHTML = `${addSeparators(accelerateCost)} Knowledge!`;
+        knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
     }
 })
 
@@ -549,11 +611,11 @@ function newBuke()
     words = text.length;
     startingWords = words;
 
-    knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`;
+    knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
 
-    iqTestButton.innerHTML = `${10*costParam} Knowledge, ${costParam} IQ!`;
+    iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;
 
     bukeImg.addEventListener('click', () => { 
         reading(wordsRead); 

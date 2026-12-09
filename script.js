@@ -78,40 +78,9 @@ function addSeparators(num)
     let numArrayinit = numArray.length;
     if (numArray.length > 3)
     {
-        if (numArray.length % 3 == 1)
+        for (let i = numArrayinit - 3; i > 0; i -= 3)
         {
-            numArray.splice(1, 0, " ");
-            let numIgnored = 1;
-            for (let i = numArrayinit - 1; i > numIgnored; i--)
-            {
-                if ((numArrayinit - i) % 3 == 0)
-                {
-                    numArray.splice(i+1, 0 , " ");
-                }
-            }
-        }
-        if (numArray.length % 3 == 2)
-        {
-            numArray.splice(2, 0, " ");
-            let numIgnored = 2;
-            for (let i = numArrayinit - 1; i > numIgnored; i--)
-            {
-                if ((numArrayinit - i) % 3 == 0)
-                {
-                    numArray.splice(i+1, 0 , " ");
-                }
-            }
-        }
-        if (numArray.length % 3 == 0)
-        {
-            let numIgnored = 0;
-            for (let i = numArrayinit - 1; i > numIgnored; i--)
-            {
-                if ((numArrayinit - i) % 3 == 0)
-                {
-                    numArray.splice(i, 0 , " ");
-                }
-            }
+            numArray.splice(i, 0 , " ");
         }
     }
     if (residuals)

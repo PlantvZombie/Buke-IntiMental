@@ -1,5 +1,6 @@
 const knowledgeLabel = document.getElementById('knowledgeLabel');
 const mentalLabel = document.getElementById('mentalCounter');
+const iqMultText = document.getElementById('iqMultText');
 const wordsLabel = document.getElementById('wordsLabel');
 const bukeWords = document.getElementById('wordText');
 
@@ -258,7 +259,7 @@ iqTestButton.addEventListener('click', () => {
         knowledge = parseFloat((knowledge - 10*costParam).toFixed(3));
         mental = mental - costParam;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+        iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         iqAnswer.addEventListener('keydown', answerChecker);
     }
@@ -296,7 +297,7 @@ function answerChecker(event)
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `Wrong! +0 IQ!`;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+        iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         iqAnswer.removeEventListener('keydown', answerChecker);
         iqAnswer.value = "";
@@ -349,7 +350,7 @@ function doubleAnswer(event)
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `+${addSeparators(2*gain)} IQ!`;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+        iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         operatorListRaw.pop();
         iqAnswer.removeEventListener('keydown', doubleAnswer);
@@ -368,7 +369,7 @@ function doubleAnswer(event)
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `Wrong! -${addSeparators(2*gain)} IQ!`;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
-        mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+        iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
         operatorListRaw.pop();
         iqAnswer.removeEventListener('keydown', doubleAnswer);
@@ -391,7 +392,7 @@ function noDouble()
     yesornoDouble.style.display = 'none';
     mental += gain;
     mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
-    mentalLabel.title = `Your knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
+    iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
     iqTestButton.style.display = 'block';
     costParam = (1 + Math.floor(mental/50));
     if (costParam < 1)
@@ -548,7 +549,7 @@ function reading(amount)
     }
     wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
-    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,knowledgeScaler)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${knowledge} knowledge!`; mental += bukeIQMult; mentalLabel.innerHTML = `${mental} IQ`; mentalLabel.title = `Your knowledge gain is being multiplied by ${1+mental/10}`; abortion.abort(); abortion = new AbortController(); newBuke();}
+    if (words < 1) {knowledge = parseFloat((knowledge + ((Math.pow(startingWords,Math.pow(1.08,Math.pow(startingWords,knowledgeScaler)))/100) * (1 + (mental/10)))).toFixed(3)); knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`; mental += bukeIQMult; mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`; abortion.abort(); abortion = new AbortController(); newBuke();}
 }
 
 function newBuke()
@@ -589,7 +590,7 @@ function newBuke()
     startingWords = words;
 
     knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
-    wordsLabel.innerHTML = `There are ${words} words left in this Buke.`;
+    wordsLabel.innerHTML = `There are ${addSeparators(words)} words left in this Buke.`;
     bukeWords.innerHTML = `${text.join(' ')}`;
 
     iqTestButton.innerHTML = `${addSeparators(10*costParam)} Knowledge, ${addSeparators(costParam)} IQ!`;

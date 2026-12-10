@@ -268,10 +268,18 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
     {
-        gain = Math.round((Math.random()*(rand1.toString().length + rand2.toString().length)+costParam)*Math.pow(2,mental.toString().length-1));
-        if (mental.toString().length > 1 && gain > Math.pow(mental.toString().length, 3))
+        gain = Math.round(Math.random()*(rand1.toString().length + rand2.toString().length+costParam)*Math.pow(2,mental.toString().length-1));
+        if (mental.toString().length > 1 && gain > Math.pow(mental.toString().length, 3) && mental.toString().length < 4)
         {
             gain = Math.pow(mental.toString().length, 3);
+            if (mental > 500)
+            {
+                gain = Math.round(Math.pow(mental.toString().length, 3.3));
+            }
+        }
+        else if (gain < costParam)
+        {
+            gain = costParam;
         }
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `+${addSeparators(gain)} IQ!`;

@@ -27,6 +27,10 @@ const mitosisField = document.getElementById('autoDoubler');
 const mitosis = document.getElementById('mitosis');
 let homunculusMult = 1;
 
+const superMitosis = document.getElementById('superMitosis');
+const sMitosis = document.getElementById('sMitosis');
+let mitosisCost = 500000;
+
 const trueReader = document.getElementById('trueReader');
 const trueReaderButton = document.getElementById('trueReaderBut');
 let clicks = 0, countClicks = false;
@@ -269,19 +273,7 @@ function answerChecker(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
     {
-        gain = Math.round(Math.random()*(rand1.toString().length + rand2.toString().length+costParam)*Math.pow(2,mental.toString().length-1));
-        if (mental.toString().length > 1 && gain > Math.pow(mental.toString().length, 3) && mental.toString().length < 4)
-        {
-            gain = Math.pow(mental.toString().length, 3);
-            if (mental > 500)
-            {
-                gain = Math.round(Math.pow(mental.toString().length, 3.3));
-            }
-        }
-        else if (gain < costParam)
-        {
-            gain = costParam;
-        }
+        gain = Math.round(costParam + Math.random()*(rand1.toString().length + rand2.toString().length) * Math.pow(2, Math.pow(mental, 0.15)));;
         iqGainBox.style.display = 'block';
         iqGain.innerHTML = `+${addSeparators(gain)} IQ!`;
         iqTest.style.display = 'none';
@@ -346,9 +338,9 @@ function doubleAnswer(event)
 {
     if (event.key === "Enter" && iqAnswer.valueAsNumber == calculate(rand1, operator, rand2))
     {
-        mental = mental + 2*gain;
+        mental = mental + 3*gain;
         iqGainBox.style.display = 'block';
-        iqGain.innerHTML = `+${addSeparators(2*gain)} IQ!`;
+        iqGain.innerHTML = `+${addSeparators(3*gain)} IQ!`;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
         iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
@@ -365,9 +357,9 @@ function doubleAnswer(event)
     }
     else if (event.key === "Enter")
     {
-        mental = mental - 2*gain;
+        mental = mental - 3*gain;
         iqGainBox.style.display = 'block';
-        iqGain.innerHTML = `Wrong! -${addSeparators(2*gain)} IQ!`;
+        iqGain.innerHTML = `Wrong! -${addSeparators(3*gain)} IQ!`;
         mentalLabel.innerHTML = `${addSeparators(mental)} IQ`; 
         iqMultText.innerHTML = `Knowledge gain is being multiplied by ${addSeparators(1+mental/10)}`;
         iqTest.style.display = 'none';
@@ -485,6 +477,19 @@ mitosisField.addEventListener('100iq', () => {
             knowledge = parseFloat((knowledge - 5000).toFixed(3));
             knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
             mitosisField.remove();
+        }
+    })
+})
+
+superMitosis.addEventListener('1000iq', () => {
+    superMitosis.style.display = 'block';
+    sMitosis.addEventListener('click', () => {
+        if (!(knowledge < mitosisCost))
+        {
+            homunculusMult *= 2;
+            knowledge = parseFloat((knowledge - mitosisCost).toFixed(3));
+            knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
+            mitosisCost *= 100;
         }
     })
 })

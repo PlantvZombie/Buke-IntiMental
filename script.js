@@ -525,7 +525,7 @@ function superGeniusScaler()
 {
     if (!(knowledge < 10000000))
     {
-        knowledgeScaler = 0.25;
+        knowledgeScaler = 0.245;
         knowledge = parseFloat((knowledge - 10000000).toFixed(3));
         knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
         geniusButton.removeEventListener('click', superGeniusScaler);

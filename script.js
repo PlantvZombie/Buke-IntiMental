@@ -575,6 +575,10 @@ function newBuke()
     {
         genius.dispatchEvent(new Event('300iq'));
     }
+    if (mental > 999 && superMitosis.style.display == 'none')
+    {
+        superMitosis.dispatchEvent(new Event ('1000iq'));
+    }
 
 
     if (knowledge < 0)

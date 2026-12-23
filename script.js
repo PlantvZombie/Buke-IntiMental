@@ -13,10 +13,11 @@ let maxWordIncreaser = 0, logerCost = 1;
 
 const superLoge = document.getElementById('superLoge');
 const superButton = document.getElementById('superButton');
-let maxWordMult = 1;
+let maxWordMult = 1, logeNotCalled = true;
 
 const skimmingButton = document.getElementById('skimming'); // the whole button + text
 const skimming = document.getElementById('skimmer'); // just the button
+let tennotCalled = true;
 
 const autoFinish = document.getElementById('autoComplete'); // the toggle for autocompleting bukes
 const toggleAutoF = document.getElementById('toggleComplete'); // the whole switch div
@@ -25,7 +26,7 @@ let wordsSec = 0, autoCost = 5, autoReading = false, stopReading = true;
 
 const mitosisField = document.getElementById('autoDoubler');
 const mitosis = document.getElementById('mitosis');
-let homunculusMult = 1;
+let homunculusMult = 1, mitNotCalled = true;
 
 const superMitosis = document.getElementById('superMitosis');
 const sMitosis = document.getElementById('sMitosis');
@@ -39,7 +40,7 @@ const genius = document.getElementById('genius');
 const geniusText = document.getElementById('geniusText');
 const geniusButton = document.getElementById('geniusButton');
 const geniusTextT = document.getElementById('geniusTextT');
-let knowledgeScaler = 0.125;
+let knowledgeScaler = 0.125, genNotCalled = true;
 
 const accelerateButton = document.getElementById('accelerateButton');
 let bukeIQMult = 1, accelerateCost = 75;
@@ -488,6 +489,7 @@ superMitosis.addEventListener('1000iq', () => {
         {
             homunculusMult *= 2;
             knowledge = parseFloat((knowledge - mitosisCost).toFixed(3));
+            sMitosis.innerHTML = `${addSeparators(mitosisCost)} Knowledge!`;
             knowledgeLabel.innerHTML = `You have ${addSeparators(knowledge)} knowledge!`;
             mitosisCost *= 100;
         }
@@ -559,21 +561,25 @@ function reading(amount)
 
 function newBuke()
 {
-    if (knowledge > 250000 && superLoge)
+    if (knowledge > 250000 && logeNotCalled)
     {
         superLoge.dispatchEvent(new Event ('250k'));
+        logeNotCalled = false;
     }
-    if (mental > 9 && skimmingButton) 
+    if (mental > 9 && tennotCalled) 
     {
         skimmingButton.dispatchEvent(new Event('10iq'));
+        tennotCalled = false;
     }
-    if (mental > 99 && mitosisField)
+    if (mental > 99 && mitNotCalled)
     {
         mitosisField.dispatchEvent(new Event('100iq'));
+        mitNotCalled = false;
     }
-    if (mental > 299 && genius)
+    if (mental > 299 && genNotCalled)
     {
         genius.dispatchEvent(new Event('300iq'));
+        genNotCalled = true;
     }
     if (mental > 999 && superMitosis.style.display == 'none')
     {

@@ -99,7 +99,9 @@ function addSeparators(num)
     }
 }
 
-
+const temperature = 0.9;
+const k = 4;
+const p = 0.9;
 const brainTrainRaw = [
     'Once upon a time, there was a big tower.',
     'Everybody loved the big tower.',
@@ -141,18 +143,18 @@ const brainTrainRaw = [
     'The apple fell out of the tree and hit me on the knee.',
     'Over there, a pear!',
     'I rhyme rhyme with lime. It is time to crime.',
-    'Well…I don’t poop my pants anymore…',
+    'Well … I don’t poop my pants anymore …',
     'I grew thirty pounds taller today!',
     'I like to think that the birds are flying high tonight.',
     'I am the tree person and I speak for the trees and the trees speak for me and give me back massages in exchange for my services.',
-    'Once…twice…three times…it happened.',
+    'Once … twice … three times … it happened.',
     'There was once a tall alpha and she ruled the world.',
     'I hope that that that had had anguish in the past has peas in the present.',
     'Once upon a time there was a wizard and they were casting spells. They casted fireball and mud splash and greasy fingers and toenail remover. The wizard was fighting an evil dragon, and the spells weren’t working! The dragon regrew its toenails, it didn’t have fingers, it burned the mud, and the fire didn’t do anything to it! Then the wizard cast their most powerful spell, thinker, and the evil dragon got trapped in its thoughts and turned into stone. The day was saved and the wizard went back to their tower to go to sleep. Hooray!',
     'My favorite type of hat is a bucket.',
     'It may not seem like a hat, but it really is.',
     'Buckets make you very safe when you wear them because they keep all of the dangerous things from hitting you on the head.',
-    'They also look cool because no one else wears buckets…they are very special.',
+    'They also look cool because no one else wears buckets … they are very special.',
     'I fill people’s buckets with water.',
 ];
 
@@ -166,88 +168,306 @@ const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They'
    // console.log(startingDict2);
 //}
 
-class MarkovGenerator
-{
-    constructor(context){
-        this.context = context;
-        this.chain = {};
+class wordSplitter {
+    constructor() {
+        this.merges = [];
+        this.vocab = new Set(['<PAD>']); // set means that repeats get deleted; pad is id 0
+        this.chartoID = {}; // list of each indice as IDs
+        this.IDtochar = {}; // reverse of above
     }
 
-    train(data)
-    {
-        const brainTrain = data.join(' ').trim().split(/\s+|([^\w\s'’-])/).filter(Boolean);
-        console.log(brainTrain);
-        for (let i = 0; i < (brainTrain.length - this.context); i++)
+    train(text, numMerges = 10) {
+        let words = text.join(" ").trim().split(/\s+/).map((word) => [...word.split(""), "</w>"]);
+        words.forEach((word) => word.forEach((char) => this.vocab.add(char))); // adds each character to the vocab set
+
+        for (let merge = 0; merge < numMerges; merge++)
         {
-            const section = brainTrain.slice(i, i + this.context).join(' ');
-            const nextWord = brainTrain[i + this.context];
-            if (!this.chain[section])
+            const pairCounts = new Map(); // a map is freaky so look it up if you need it
+            for (const word of words)
             {
-                this.chain[section] = [];
+                for (let i = 0; i < word.length - 1; i++)
+                {
+                    const pair = `${word[i]} ${word[i+1]}`;
+                    pairCounts.set(pair, (pairCounts.get(pair) || 0) + 1); // gets all pairs and the amount of times they appear
+                }
             }
-            this.chain[section].push(nextWord);
+            if (pairCounts.size == 0) break;
+
+            let bestPair = null;
+            let maxCount = 0;
+            for (const [pair, count] of pairCounts.entries())
+            {
+                if (count > maxCount)
+                {
+                    maxCount = count;
+                    bestPair = pair;
+                }
+            }
+            if (maxCount < 2) break;
+
+            const [first, second] = bestPair;
+            const mergedSubword = first + second;
+            this.merges.push([first, second]); // notes down the merged characters
+            this.vocab.add(mergedSubword); // adds the merge to the vocab set
+            words = words.map((word) => this.mergePair(word, first, second)); // merges any pair of characters identified as a merge
         }
+        const vocabList = Array.from(this.vocab);
+        vocabList.forEach((item, index) => { this.chartoID[item] = index; this.IDtochar[index] = item; }); // logs the id of each item and item for each id in order
     }
 
-    writeText(root, length)
+    mergePair(word, first, second){ // merges adjacent characters
+        const modifiedWord = [];
+        let i = 0;
+        while (i < word.length)
+        {
+            if (i < word.length - 1 && word[i] == first && word[i+1] == second) // checks if the indices are first and second
+            {
+                modifiedWord.push(first + second);
+                i+=2;
+            }
+            else{ modifiedWord.push(word[i]); i++; } // just adds the character if not the pair
+        }
+        return modifiedWord;
+    }
+
+    merge(text){ // merges any pairs it can identify
+        if (Array.isArray(text))
+        {
+            text = text.join(" ");
+        }
+        const words = text.trim().split(/\s+/).map((word) => [...word.split(""), "</w>"]);
+        const mergedChars = [];
+        for (let word of words)
+        {
+            for (const [first, second] of this.merges)
+            {
+                word = this.mergePair(word, first, second);
+            }
+            mergedChars.push(...word);
+        }
+        return mergedChars;
+    }
+
+    encodeIDs(text) 
     {
-        let words = root.trim().split(/\s+/);
-        while (words.length < length)
-        {
-            const context = words.slice(-this.context).join(' ');
-            let possibilities = this.chain[context];
-            if (context == words[words.length-2] && context == words[words.length-3])
-            {
-                possibilities = possibilities.filter(word => word != context);
-            }
-            if (!possibilities || possibilities.length === 0)
-            {
-                words.push(startingDict[Math.floor(Math.random() * startingDict.length)]);
-                console.log(possibilities);
-                console.log(context);
-                console.log(words);
-                continue;
-            }
-            words.push(possibilities[Math.floor(Math.random() * possibilities.length)]);
-            console.log(possibilities);
-            console.log(context);
-            console.log(words);
-        }
-        while (words[words.length-1] != '.' && words[words.length-1] != '!' && words[words.length-1] != '?')
-        {
-            const context = words.slice(-this.context).join(' ');
-            let possibilities = this.chain[context];
-            if (context == words[words.length-2] && context == words[words.length-3])
-            {
-               possibilities = possibilities.filter(word => word != context);
-            }
-            if (!possibilities || possibilities.length === 0)
-            {
-                words.push(startingDict[Math.floor(Math.random() * startingDict.length)]);
-                console.log(possibilities);
-                console.log(context);
-                console.log(words);
-                continue;
-            }
-            words.push(possibilities[Math.floor(Math.random() * possibilities.length)]);
-            console.log(possibilities);
-            console.log(context);
-            console.log(words);
-        }
-        for (let i = 0; i < words.length; i++)
-        {
-            if (words[i] == '.' || words[i] == ',' || words[i] == '!' || words[i] == '?' || words[i] == '…')
-            {
-                words[i-1] += words[i];
-                words.splice(i, 1);
-            }
-        }
-        return words;
+        return this.merge(text).map((char) => this.chartoID[char]); // merges pairs and turns them into ids
+    }
+
+    decodeIDs(ids)
+    {
+        return ids.filter((id) => id != 0).map((id) => this.IDtochar[id]).join("").replace(/<\/w>/g, " ").trim(); // turns ids into items and joins them together
     }
 }
 
-const thinker = new MarkovGenerator(1);
-thinker.train(brainTrainRaw);
+class neuronsFiring {
+    constructor(vocabSize, context = 2, embedSize = 4, neurons = 16, learningRate = 0.05){
+        this.vocabSize = vocabSize;
+        this.context = context;
+        this.embedSize = embedSize; // the amount of numbers each ID gets
+        this.neurons = neurons;
+        this.learningRate = learningRate;
+        const inputSize = context * embedSize;
+
+        this.embedTable = this.randomMatrix(vocabSize, embedSize); // gives each ID (row) a vector of embedSize nums
+        this.neuronInput = this.randomMatrix(inputSize, neurons); // input into the neurons, with a row for each input's embedded nums
+        this.initialBias = new Array(neurons).fill(0); // the input biases for each neuron
+        this.neuronOutput = this.randomMatrix(neurons, vocabSize); // the output weights, with a row for each neuron and column for each "word"
+        this.outputBias = new Array(vocabSize).fill(0); // the output biases for each "word"
+    }
+
+    randomMatrix(rows, cols) // makes a matrix with a bunch of small numbers
+    {
+        let array = [];
+        for (let j = 0; j < rows; j++)
+        {
+            let randomNums = [];
+            for (let n = 0; n < cols; n++)
+            {
+                randomNums.push((Math.random() - 0.5) * 0.5); // small random number
+            }
+            array.push(randomNums);
+        }
+        return array;
+    }
+
+    softmax(nums) // turns nums into proportions
+    {
+        const max = Math.max(...nums); // finds the max number from the input
+        const exps = nums.map((x) => Math.exp(x-max)); // makes each value e^(val-max) to make everything positive and exaggerate higher scores
+        const sum = exps.reduce((a, b) => a+b, 0); // adds up all the new values
+        return exps.map((e) => e / sum); // turns each value into a proportion from 0 - 1
+    }
+
+    prediction(contextIDs, temperature = 1) // predicts the probability distribution for the next "word"
+    {
+        const concatenatedEmbed = new Array(this.context * this.embedSize); 
+        for (let i = 0; i < this.context; i++)
+        {
+            const ID = contextIDs[i]; // sets the current ID
+            const embed = this.embedTable[ID]; // grabs the nums for the ID
+            for (let n = 0; n < this.embedSize; n++)
+            {
+                concatenatedEmbed[i * this.embedSize + n] = embed[n]; // puts all the context's nums in one array
+            }
+        }
+
+        const neuronLayer = new Array(this.neurons); // hidden layer
+        for (let i = 0; i < this.neurons; i++)
+        {
+            let sum = this.initialBias[i];
+            for (let n = 0; n < concatenatedEmbed.length; n++)
+            {
+                sum += concatenatedEmbed[n] * this.neuronInput[n][i]; // multiplies inputs by weights and sums them
+            }
+            neuronLayer[i] = Math.tanh(sum); // puts the nums from -1 to 1
+        }
+
+        const outputs = new Array(this.vocabSize).fill(0);
+        for (let n = 0; n < this.vocabSize; n++)
+        {
+            let sum = this.outputBias[n];
+            for (let i = 0; i < this.neurons; i++)
+            {
+                sum += neuronLayer[i] * this.neuronOutput[i][n]; // outputBias + input*output => final weight
+            }
+            outputs[n] = sum / Math.max(temperature, 1e-5);
+        }
+
+        const probs = this.softmax(outputs);
+        return { concatenatedEmbed, neuronLayer, probs }; // returns the neuron layer and the predicted probabilities
+    }
+
+    sample(probs, k = 10, p = 0.9)
+    {
+        let sorted = probs.map((prob, id) => ({ id, prob })).sort((a, b) => b.prob - a.prob); // sorts the probs high - low
+        if (k > 0 && k < sorted.length)
+        {
+            sorted = sorted.slice(0, k);
+        }
+        
+        const nucleus = [];
+        let cumulative = 0;
+        for (const item of sorted)
+        {
+            nucleus.push(item);
+            cumulative += item.prob;
+            if (cumulative >= p)
+            {
+                break;
+            }
+        }
+        
+        const threshold = Math.random() * cumulative;
+        let sum = 0;
+        for (const item of nucleus)
+        {
+            sum += item.prob;
+            if (threshold < sum)
+            {
+                return item.id;
+            }
+        }
+        return nucleus[nucleus.length - 1].id;
+    }
+
+    trainOnce(contextIDs, targetIndex)
+    {
+        const { concatenatedEmbed, neuronLayer, probs } = this.prediction(contextIDs); // turns the inputs into the probs, hidden layer, and embeds
+        
+        const lossNums = [...probs];
+        lossNums[targetIndex] -= 1; // essentially the derivative of the probs, telling how they should change (positive means decrease, negative increase)
+        
+        const dLayer = new Array(this.neurons).fill(0); // how the neuronLayer and neuronOutput should change weights
+        for (let i = 0; i < this.neurons; i++)
+        {
+            for (let n = 0; n < this.vocabSize; n++)
+            {
+                dLayer[i] += lossNums[n] * this.neuronOutput[i][n]; // multiplies the change by the output
+                this.neuronOutput[i][n] -= this.learningRate * neuronLayer[i] * lossNums[n]; // changes output weighting based off learningRate, the hidden layer, and the desired change
+            }
+        }
+        for (let i = 0; i < this.vocabSize; i++)
+        {
+            this.outputBias[i] -= this.learningRate * lossNums[i]; // changes the output bias based on learningRate and desired change
+        }
+
+        const dconcat = new Array(concatenatedEmbed.length).fill(0);
+        for (let i = 0; i < this.neurons; i++)
+        {
+            const dneuronInput = dLayer[i] * (1 - neuronLayer[i] * neuronLayer[i]); // the derivative of the input weights
+            for (let n = 0; n < concatenatedEmbed.length; n++)
+            {
+                dconcat[n] += dneuronInput * this.neuronInput[n][i]; // gets the change for each embed num
+                this.neuronInput[n][i] -= this.learningRate * concatenatedEmbed[n] * dneuronInput; // changes the input weights for the inputted text
+            }
+            this.initialBias[i] -= this.learningRate * dneuronInput; // changes initial bias
+        }
+
+        for (let i = 0; i < this.context; i++)
+        {
+            const ID = contextIDs[i];
+            for (let n = 0; n < this.embedSize; n++)
+            {
+                this.embedTable[ID][n] -= this.learningRate * dconcat[i * this.embedSize + n]; // changes the embed table values
+            }
+        }
+    }
+}
+
+
+const splitter = new wordSplitter();
+splitter.train(brainTrainRaw, 80);
+
+const context = 6; // how many subwords of context
+const thinker = new neuronsFiring(splitter.vocab.size, context, 10, 40, 0.005);
+const wordstoID = splitter.encodeIDs(brainTrainRaw);
+
+function getContext(idSeq, endIndex, size)
+{
+    const context = [];
+    for (let i = endIndex - size; i < endIndex; i++)
+    {
+        context.push(i < 0 ? 0 : idSeq[i]); // gets the words in the specified chunk
+    }
+    return context;
+}
+
+for (let step = 0; step < 500; step++)
+{
+    let loss = 0;
+    for (let i = 1; i < wordstoID.length; i++)
+    {
+        const context2 = getContext(wordstoID, i, context);
+        const { probs } = thinker.prediction(context2);
+        loss += -Math.log(probs[wordstoID[i]] + 1e-9);
+        thinker.trainOnce(context2, wordstoID[i]); // trains the thinker on every "word"
+    }
+    if (step % 100 == 0)
+    {
+        console.log(`Step ${step} | Loss: ${(loss/wordstoID.length).toFixed(4)}`);
+    }
+}
+
+function write(start, maxNewSubwords)
+{
+    const generatedIDs = splitter.encodeIDs(start);
+    for (let n = 0; n < maxNewSubwords; n++)
+    {
+        const context2 = getContext(generatedIDs, generatedIDs.length, context);
+        const { probs } = thinker.prediction(context2, temperature);
+        const nextID = thinker.sample(probs, k, p); // gets semi-random ID (based on temp and p)
+        generatedIDs.push(nextID);
+    }
+    let nextID;
+    while (splitter.IDtochar[nextID] != '.</w>' && splitter.IDtochar[nextID] != '!</w>' && splitter.IDtochar[nextID] != '?</w>' && splitter.IDtochar[nextID] != '.' && splitter.IDtochar[nextID] != '!' && splitter.IDtochar[nextID] != '?')
+    { // should run until it hits a punctuation mark
+       const context2 = getContext(generatedIDs, generatedIDs.length, context);
+       const { probs } = thinker.prediction(context2, temperature);
+       nextID = thinker.sample(probs, k, p); // gets the ID with the highest prob
+       generatedIDs.push(nextID);
+    }
+    return splitter.decodeIDs(generatedIDs);
+}
 
 
 let costParam = (1 + Math.floor(mental/50));
@@ -600,7 +820,7 @@ function newBuke()
     maxWords = (100 + maxWordIncreaser) * maxWordMult;
     words = Math.round(Math.random() * maxWords) + 1;
     
-    text = thinker.writeText(startingDict[Math.floor(Math.random() * startingDict.length)], words);
+    text = write(startingDict[Math.floor(Math.random() * startingDict.length)], words * 2).split(" ");
     words = text.length;
     startingWords = words;
 

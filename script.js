@@ -173,8 +173,14 @@ class wordSplitter {
         this.IDtochar = {}; // reverse of above
     }
 
+    addLeadingSpaces(text)
+    {
+        const chunks = text.trim().match(/\s*\S+/g) || [];
+        return chunks.map((chunk) => chunk.replace(/^\s+/, "_").split(""));
+    }
+
     train(text, numMerges = 10) {
-        let words = text.join(" ").trim().split(/\s+/).filter((w) => w.length > 0).map((word) => [...word.split(""), "</w>"]);
+        let words = this.addLeadingSpaces(text.join(" "));
         words.forEach((word) => word.forEach((char) => this.vocab.add(char))); // adds each character to the vocab set
 
         for (let merge = 0; merge < numMerges; merge++)
@@ -227,24 +233,6 @@ class wordSplitter {
         return modifiedWord;
     }
 
-    merge(text){ // merges any pairs it can identify
-        if (Array.isArray(text))
-        {
-            text = text.join(" ");
-        }
-        const words = text.trim().split(/\s+/).map((word) => [...word.split(""), "</w>"]);
-        const mergedChars = [];
-        for (let word of words)
-        {
-            for (const [first, second] of this.merges)
-            {
-                word = this.mergePair(word, first, second);
-            }
-            mergedChars.push(...word);
-        }
-        return mergedChars;
-    }
-
     encodeIDs(text, addBOS = true) 
     {
         const bosID = this.chartoID['<BOS>'];
@@ -252,7 +240,7 @@ class wordSplitter {
         {
             text = text.join(" ");
         }
-        const words = text.trim().split(/\s+/).filter((w) => w.length > 0).map((word) => [...word.split(""), "</w>"]);
+        const words = this.addLeadingSpaces(text);
         const ids = addBOS ? [bosID] : [];
         for (let word of words)
         {
@@ -266,7 +254,7 @@ class wordSplitter {
                 if (id != undefined)
                 {
                     ids.push(id);
-                    if (addBOS && (token.endsWith(".</w>") || token.endsWith("!</w>") || token.endsWith("?</w>")))
+                    if (addBOS && (token.endsWith(".") || token.endsWith("!") || token.endsWith("?")))
                     {
                         ids.push(bosID);
                     }
@@ -282,7 +270,7 @@ class wordSplitter {
 
     decodeIDs(ids)
     {
-        return ids.filter((id) => id != this.chartoID['<PAD>'] && this.chartoID['<BOS>']).map((id) => this.IDtochar[id]).join("").replace(/<\/w>/g, " ").trim(); // turns ids into items and joins them together
+        return ids.filter((id) => id != this.chartoID['<PAD>'] && this.chartoID['<BOS>']).map((id) => this.IDtochar[id]).join("").replace(/_/g, " ").trim(); // turns ids into items and joins them together
     }
 }
 
@@ -618,8 +606,8 @@ const temperature = 0.65;
 const k = 3;
 const p = 0.85;
 const repPenalty = 1.12;
-const context = 16; // how many subwords of context
-const thinker = new neuronsFiring(splitter.vocab.size, context, 16, 2, 64, 0.005);
+const context = 12; // how many subwords of context
+const thinker = new neuronsFiring(splitter.vocab.size, context, 12, 2, 48, 0.005);
 const wordstoID = splitter.encodeIDs(brainTrainRaw);
 
 console.log({
@@ -651,7 +639,7 @@ function shuffle (arr)
         [arr[i], arr[j]] = [arr[j], arr[i]];
     }
 }
-for (let step = 0; step < 120; step++)
+for (let step = 0; step < 90; step++)
 {
     shuffle(indices);
     let loss = 0;
@@ -668,8 +656,7 @@ for (let step = 0; step < 120; step++)
         console.log(`Step ${step} | Loss: ${(loss/wordstoID.length).toFixed(4)}`);
     }
 }
-console.log("Train start:", wordstoID.slice(0, 6));
-console.log("Prompt start:", splitter.encodeIDs("My"));
+
 function write(start, maxNewSubwords)
 {
     const generatedIDs = splitter.encodeIDs(start);
@@ -678,27 +665,21 @@ function write(start, maxNewSubwords)
     {
         const lastID = generatedIDs[generatedIDs.length - 1];
         const lastToken = splitter.IDtochar[lastID] || '';
-        const isWordBoundary = lastToken.endsWith("</w>") || lastToken == "<BOS>";
-        const activeTemp = isWordBoundary ? temperature : 0.15;
-        const activeK = isWordBoundary ? k : 1;
-        const activeP = isWordBoundary ? p : 0.9;
-        const activePenalty = isWordBoundary ? repPenalty : 1;
-        const { probs } = thinker.prediction(padLeft(generatedIDs, context), activeTemp, activePenalty);
-        const nextID = thinker.sample(probs, activeK, activeP); // gets semi-random ID (based on temp and p)
+        const isAfterPunc = lastToken.endsWith(".") || lastToken.endsWith("!") || lastToken.endsWith("?") || lastToken == "<BOS>";
+        const activeTemp = isAfterPunc ? temperature : 0.45;
+        const activeK = isAfterPunc ? k : 2;
+        const { probs } = thinker.prediction(padLeft(generatedIDs, context), activeTemp, repPenalty);
+        if (!isAfterPunc) probs[1] = 0;
+        const nextID = thinker.sample(probs, activeK, p); // gets semi-random ID (based on temp and p)
         generatedIDs.push(nextID);
     }
     let nextID;
-    while (splitter.IDtochar[nextID] != '.</w>' && splitter.IDtochar[nextID] != '!</w>' && splitter.IDtochar[nextID] != '?</w>' && splitter.IDtochar[nextID] != '.' && splitter.IDtochar[nextID] != '!' && splitter.IDtochar[nextID] != '?')
+    while (splitter.IDtochar[nextID] != '.' && splitter.IDtochar[nextID] != '!' && splitter.IDtochar[nextID] != '?')
     { // should run until it hits a punctuation mark
         const lastID = generatedIDs[generatedIDs.length - 1];
         const lastToken = splitter.IDtochar[lastID] || '';
-        const isWordBoundary = lastToken.endsWith("</w>") || lastToken == "<BOS>";
-        const activeTemp = isWordBoundary ? temperature : 0.15;
-        const activeK = isWordBoundary ? k : 1;
-        const activeP = isWordBoundary ? p : 0.9;
-        const activePenalty = isWordBoundary ? repPenalty : 1;
-        const { probs } = thinker.prediction(padLeft(generatedIDs, context), activeTemp, activePenalty);
-        nextID = thinker.sample(probs, activeK, activeP); // gets semi-random ID (based on temp and p)
+        const { probs } = thinker.prediction(padLeft(generatedIDs, context), temperature, repPenalty);
+        nextID = thinker.sample(probs, k, p); // gets semi-random ID (based on temp and p)
         generatedIDs.push(nextID);
     }
     console.log("2. Pure Greedy Tokens:", generatedIDs.map(id => splitter.IDtochar[id]));

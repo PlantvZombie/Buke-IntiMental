@@ -99,9 +99,6 @@ function addSeparators(num)
     }
 }
 
-const temperature = 0.9;
-const k = 4;
-const p = 0.9;
 const brainTrainRaw = [
     'Once upon a time, there was a big tower.',
     'Everybody loved the big tower.',
@@ -171,7 +168,7 @@ const startingDict = ['Once', 'There', 'The', 'A', 'I','My', 'Everybody', 'They'
 class wordSplitter {
     constructor() {
         this.merges = [];
-        this.vocab = new Set(['<PAD>']); // set means that repeats get deleted; pad is id 0
+        this.vocab = new Set(['<PAD>', '<BOS>']); // set means that repeats get deleted; pad is id 0
         this.chartoID = {}; // list of each indice as IDs
         this.IDtochar = {}; // reverse of above
     }
@@ -187,7 +184,7 @@ class wordSplitter {
             {
                 for (let i = 0; i < word.length - 1; i++)
                 {
-                    const pair = `${word[i]} ${word[i+1]}`;
+                    const pair = `${word[i]}\u0000${word[i+1]}`;
                     pairCounts.set(pair, (pairCounts.get(pair) || 0) + 1); // gets all pairs and the amount of times they appear
                 }
             }
@@ -205,7 +202,7 @@ class wordSplitter {
             }
             if (maxCount < 2) break;
 
-            const [first, second] = bestPair;
+            const [first, second] = bestPair.split('\u0000');
             const mergedSubword = first + second;
             this.merges.push([first, second]); // notes down the merged characters
             this.vocab.add(mergedSubword); // adds the merge to the vocab set
@@ -248,31 +245,68 @@ class wordSplitter {
         return mergedChars;
     }
 
-    encodeIDs(text) 
+    encodeIDs(text, addBOS = true) 
     {
-        return this.merge(text).map((char) => this.chartoID[char]); // merges pairs and turns them into ids
+        const bosID = this.chartoID['<BOS>'];
+        if (Array.isArray(text))
+        {
+            text = text.join(" ");
+        }
+        const words = text.trim().split(/\s+/).map((word) => [...word.split(""), "</w>"]);
+        const ids = addBOS ? [bosID] : [];
+        for (let word of words)
+        {
+            for (const [first, second] of this.merges)
+            {
+                word = this.mergePair(word, first, second);
+            }
+            for (const token of word)
+            {
+                const id = this.chartoID[token];
+                if (id != undefined)
+                {
+                    ids.push(id);
+                    if (addBOS && (token.endsWith(".</w>") || token.endsWith("!</w>") || token.endsWith("?</w>")))
+                    {
+                        ids.push(bosID);
+                    }
+                }
+            }
+        }
+        if (addBOS && ids[ids.length - 1] == bosID)
+        {
+            ids.pop();
+        }
+        return ids; // merges pairs and turns them into ids
     }
 
     decodeIDs(ids)
     {
-        return ids.filter((id) => id != 0).map((id) => this.IDtochar[id]).join("").replace(/<\/w>/g, " ").trim(); // turns ids into items and joins them together
+        return ids.filter((id) => id != this.chartoID['<PAD>'] && this.chartoID['<BOS>']).map((id) => this.IDtochar[id]).join("").replace(/<\/w>/g, " ").trim(); // turns ids into items and joins them together
     }
 }
 
 class neuronsFiring {
-    constructor(vocabSize, context = 2, embedSize = 4, neurons = 16, learningRate = 0.05){
+    constructor(vocabSize, maxContext = 8, embedSize = 4, neurons = 16, learningRate = 0.05){
         this.vocabSize = vocabSize;
-        this.context = context;
+        this.maxContext = maxContext;
         this.embedSize = embedSize; // the amount of numbers each ID gets
         this.neurons = neurons;
         this.learningRate = learningRate;
-        const inputSize = context * embedSize;
 
         this.embedTable = this.randomMatrix(vocabSize, embedSize); // gives each ID (row) a vector of embedSize nums
-        this.neuronInput = this.randomMatrix(inputSize, neurons); // input into the neurons, with a row for each input's embedded nums
-        this.initialBias = new Array(neurons).fill(0); // the input biases for each neuron
-        this.neuronOutput = this.randomMatrix(neurons, vocabSize); // the output weights, with a row for each neuron and column for each "word"
-        this.outputBias = new Array(vocabSize).fill(0); // the output biases for each "word"
+        this.posEmbed = this.randomMatrix(maxContext, embedSize); // gives each row as the position of the ID
+        //self attention weights
+        this.queries = this.randomMatrix(embedSize, embedSize); 
+        this.keys = this.randomMatrix(embedSize, embedSize); 
+        this.values = this.randomMatrix(embedSize, embedSize); 
+
+        this.inputEmbeds = this.randomMatrix(embedSize, neurons); // one row for each embed, one column for each neuron
+        this.initialBias = new Array(neurons).fill(0); // initial biases
+        this.neuronMatrix = this.randomMatrix(neurons, embedSize); // one row for each neuron, col for each embed
+        this.middleBias = new Array(vocabSize).fill(0); // the middle biases for each "word"
+        this.outputMatrix = this.randomMatrix(embedSize, vocabSize); // one row for each embed, col for each ID
+        this.outputBias = new Array(vocabSize).fill(0); // output biases
     }
 
     randomMatrix(rows, cols) // makes a matrix with a bunch of small numbers
@@ -298,43 +332,96 @@ class neuronsFiring {
         return exps.map((e) => e / sum); // turns each value into a proportion from 0 - 1
     }
 
-    prediction(contextIDs, temperature = 1) // predicts the probability distribution for the next "word"
+    multVec(vec, matrix) // multiplying a vector by a matrix (literally)
     {
-        const concatenatedEmbed = new Array(this.context * this.embedSize); 
-        for (let i = 0; i < this.context; i++)
+        const output = new Array(matrix[0].length).fill(0);
+        for (let i = 0; i < vec.length; i++)
         {
-            const ID = contextIDs[i]; // sets the current ID
-            const embed = this.embedTable[ID]; // grabs the nums for the ID
-            for (let n = 0; n < this.embedSize; n++)
+            for (let n = 0; n < matrix[0].length; n++)
             {
-                concatenatedEmbed[i * this.embedSize + n] = embed[n]; // puts all the context's nums in one array
+                output[n] += vec[i] * matrix[i][n];
             }
         }
+        return output;
+    }
+
+    prediction(contextIDs, temperature = 1, repPenalty = 1.2) // predicts the probability distribution for the next "word"
+    {
+        const ids = contextIDs.slice(-this.maxContext);
+        const idAmount = ids.length;
+        const embedAmount = this.embedSize;
+        const scale = Math.sqrt(embedAmount);
+
+        const posOffset = this.maxContext - idAmount;
+        const embeds = ids.map((id, pos) => this.embedTable[id].map((val, pos2) => val + this.posEmbed[posOffset + pos][pos2]));
+        const lastQuery = this.multVec(embeds[idAmount-1], this.queries);
+        const key = embeds.map((x) => this.multVec(x, this.keys));
+        const value = embeds.map((x)=> this.multVec(x, this.values));
+
+        const scores = key.map((keyVec) => {
+            let dot = 0;
+            for (let d = 0; d < embedAmount; d++) dot += lastQuery[d] * keyVec[d]; // get the dot product (?)
+            return dot/scale;
+        });
+        const attnWeights = this.softmax(scores); // the weights for the attention layer
+
+        const contextVec = new Array(embedAmount).fill(0);
+        for (let i = 0; i < idAmount; i++)
+        {
+            for (let d = 0; d < embedAmount; d++)
+            {
+                contextVec[d] += attnWeights[i] * value[i][d]; // attention layer output
+            }
+        }
+        const attnOut = contextVec.map((val, d) => val + embeds[idAmount-1][d]); // true output modified by initial values
 
         const neuronLayer = new Array(this.neurons); // hidden layer
         for (let i = 0; i < this.neurons; i++)
         {
             let sum = this.initialBias[i];
-            for (let n = 0; n < concatenatedEmbed.length; n++)
+            for (let n = 0; n < embedAmount; n++)
             {
-                sum += concatenatedEmbed[n] * this.neuronInput[n][i]; // multiplies inputs by weights and sums them
+                sum += attnOut[n] * this.inputEmbeds[n][i]; // multiplies inputs by weights and sums them
             }
             neuronLayer[i] = Math.tanh(sum); // puts the nums from -1 to 1
         }
 
-        const outputs = new Array(this.vocabSize).fill(0);
-        for (let n = 0; n < this.vocabSize; n++)
+        const outputs = new Array(embedAmount);
+        for (let n = 0; n < embedAmount; n++)
         {
-            let sum = this.outputBias[n];
+            let sum = this.middleBias[n];
             for (let i = 0; i < this.neurons; i++)
             {
-                sum += neuronLayer[i] * this.neuronOutput[i][n]; // outputBias + input*output => final weight
+                sum += neuronLayer[i] * this.neuronMatrix[i][n]; // outputBias + input*output => final weight
             }
-            outputs[n] = sum / Math.max(temperature, 1e-5);
+            outputs[n] = sum;
+        }
+        const blockOutput = attnOut.map((val, d) => val + outputs[d]); // combines attnOut and outputs
+        const trueOutputs = new Array(this.vocabSize).fill(0);
+        for (let i = 0; i < this.vocabSize; i++)
+        {
+            let sum = this.outputBias[i];
+            for (let n = 0; n < embedAmount; n++)
+            {
+                sum += blockOutput[n] * this.outputMatrix[n][i];
+            }
+            trueOutputs[i] = sum / Math.max(temperature, 1e-5);
         }
 
-        const probs = this.softmax(outputs);
-        return { concatenatedEmbed, neuronLayer, probs }; // returns the neuron layer and the predicted probabilities
+        for (const pastID of ids)
+        {
+            if (trueOutputs[pastID] > 0)
+            {
+                trueOutputs[pastID] /= repPenalty;
+            }
+            else
+            {
+                trueOutputs[pastID] *= repPenalty;
+            }
+        }
+
+        const probs = this.softmax(trueOutputs);
+        return { ids, embeds, lastQuery, key, value, attnWeights, attnOut, neuronLayer, blockOutput, probs }; // returns everything
     }
 
     sample(probs, k = 10, p = 0.9)
@@ -370,56 +457,132 @@ class neuronsFiring {
         return nucleus[nucleus.length - 1].id;
     }
 
-    trainOnce(contextIDs, targetIndex)
+    trainOnce(contextIDs, targetID)
     {
-        const { concatenatedEmbed, neuronLayer, probs } = this.prediction(contextIDs); // turns the inputs into the probs, hidden layer, and embeds
+        const { ids, embeds, lastQuery, key, value, attnWeights, attnOut, neuronLayer, blockOutput, probs } = this.prediction(contextIDs); // get all the variables
+        const idAmount = ids.length;
+        const embedAmount = this.embedSize;
+        const scale = Math.sqrt(embedAmount);
         
         const lossNums = [...probs];
-        lossNums[targetIndex] -= 1; // essentially the derivative of the probs, telling how they should change (positive means decrease, negative increase)
+        lossNums[targetID] -= 1; // essentially the derivative of the probs, telling how they should change (positive means decrease, negative increase)
         
-        const dLayer = new Array(this.neurons).fill(0); // how the neuronLayer and neuronOutput should change weights
-        for (let i = 0; i < this.neurons; i++)
+        const dBlockOutput = new Array(embedAmount).fill(0);
+        for (let d = 0; d < embedAmount; d++)
         {
-            for (let n = 0; n < this.vocabSize; n++)
+            for (let i = 0; i < this.vocabSize; i++)
             {
-                dLayer[i] += lossNums[n] * this.neuronOutput[i][n]; // multiplies the change by the output
-                this.neuronOutput[i][n] -= this.learningRate * neuronLayer[i] * lossNums[n]; // changes output weighting based off learningRate, the hidden layer, and the desired change
+                dBlockOutput[d] += lossNums[i] * this.outputMatrix[d][i];
+                this.outputMatrix[d][i] -= this.learningRate * blockOutput[d] * lossNums[i]; // adjusts output weights
             }
         }
         for (let i = 0; i < this.vocabSize; i++)
         {
-            this.outputBias[i] -= this.learningRate * lossNums[i]; // changes the output bias based on learningRate and desired change
+            this.outputBias[i] -= this.learningRate * lossNums[i]; // adjusts output biases
         }
 
-        const dconcat = new Array(concatenatedEmbed.length).fill(0);
+        const dOutputs = [...dBlockOutput];
+        const dAttnOut = [...dBlockOutput]; // starts equal
+        const dLayer = new Array(this.neurons).fill(0); // how the neuronLayer and neuronOutput should change weights
+        for (let i = 0; i < this.neurons; i++)
+        {
+            for (let n = 0; n < embedAmount; n++)
+            {
+                dLayer[i] += dOutputs[n] * this.neuronMatrix[i][n]; // multiplies the change by the output
+                this.neuronMatrix[i][n] -= this.learningRate * neuronLayer[i] * dOutputs[n]; // changes output weighting based off learningRate, the hidden layer, and the desired change
+            }
+        }
+        for (let i = 0; i < embedAmount; i++)
+        {
+            this.middleBias[i] -= this.learningRate * dOutputs[i]; // changes the output bias based on learningRate and desired change
+        }
+
         for (let i = 0; i < this.neurons; i++)
         {
             const dneuronInput = dLayer[i] * (1 - neuronLayer[i] * neuronLayer[i]); // the derivative of the input weights
-            for (let n = 0; n < concatenatedEmbed.length; n++)
+            for (let n = 0; n < embedAmount; n++)
             {
-                dconcat[n] += dneuronInput * this.neuronInput[n][i]; // gets the change for each embed num
-                this.neuronInput[n][i] -= this.learningRate * concatenatedEmbed[n] * dneuronInput; // changes the input weights for the inputted text
+                dAttnOut[n] += dneuronInput * this.inputEmbeds[n][i]; // gets the change for each embed num
+                this.inputEmbeds[n][i] -= this.learningRate * attnOut[n] * dneuronInput; // changes the input weights for the inputted text
             }
             this.initialBias[i] -= this.learningRate * dneuronInput; // changes initial bias
         }
 
-        for (let i = 0; i < this.context; i++)
+        const dContext = [...dAttnOut];
+        const dEmbeds = Array.from({ length:idAmount }, () => new Array(embedAmount).fill(0));
+        for (let d = 0; d < embedAmount; d++)
         {
-            const ID = contextIDs[i];
-            for (let n = 0; n < this.embedSize; n++)
+            dEmbeds[idAmount - 1][d] += dAttnOut[d]; 
+        }
+        // backpropogating through attention vars
+        const dAttn = new Array(idAmount).fill(0);
+        const dValue = Array.from({ length:idAmount }, () => new Array(embedAmount).fill(0));
+        for (let i = 0; i < idAmount; i++)
+        {
+            for (let d = 0; d < embedAmount; d++)
             {
-                this.embedTable[ID][n] -= this.learningRate * dconcat[i * this.embedSize + n]; // changes the embed table values
+                dAttn[i] += dContext[d] * value[i][d];
+                dValue[i][d] = dContext[d] * attnWeights[i];
             }
         }
+        const dotAttn = attnWeights.reduce((sum, a, b) => sum + a * dAttn[b], 0); // dot product of attnWeights and dAttn
+        const dScores = attnWeights.map((a, b) => a * (dAttn[b] - dotAttn)); // desired change in scores
+        const dLastQuery = new Array(embedAmount).fill(0);
+        const dKey = Array.from({ length:idAmount }, () => new Array(embedAmount).fill(0));
+        for (let i = 0; i < idAmount; i++)
+        {
+            const ds = dScores[i] / scale;
+            for (let d = 0; d < embedAmount; d++)
+            {
+                dLastQuery[d] += ds * key[i][d];
+                dKey[i][d] = ds * lastQuery[d];
+            }
+        }
+        for (let i = 0; i < embedAmount; i++)
+        {
+            for (let d = 0; d < embedAmount; d++)
+            {
+                dEmbeds[idAmount - 1][i] += dLastQuery[d] * this.queries[i][d];
+                this.queries[i][d] -= this.learningRate * embeds[idAmount - 1][i] * dLastQuery[d]; // changes query matrix
+            }
+        }
+        for (let t = 0; t < idAmount; t++)
+        {
+            for (let i = 0; i < embedAmount; i++)
+            {
+                for (let d = 0; d < embedAmount; d++)
+                {
+                    dEmbeds[t][i] += dKey[t][d] * this.keys[i][d] + dValue[t][d] * this.values[i][d];
+                    this.keys[i][d] -= this.learningRate * embeds[t][i] * dKey[t][d]; // changes key matrix
+                    this.values[i][d] -= this.learningRate * embeds[t][i] * dValue[t][d]; // changes value matrix
+                }
+            }
+        }
+
+        const posOffset = this.maxContext - idAmount;
+        for (let i = 0; i < idAmount; i++)
+        {
+            const ID = ids[i];
+            for (let n = 0; n < embedAmount; n++)
+            {
+                this.embedTable[ID][n] -= this.learningRate * dEmbeds[i][n]; // changes the embed table values
+                this.posEmbed[posOffset + i][n] -= this.learningRate * dEmbeds[i][n]; // changes the embed position values
+            }
+        }
+        return -Math.log(probs[targetID] + 1e-9);
     }
 }
 
 
 const splitter = new wordSplitter();
-splitter.train(brainTrainRaw, 80);
+splitter.train(brainTrainRaw, 300);
 
-const context = 6; // how many subwords of context
-const thinker = new neuronsFiring(splitter.vocab.size, context, 10, 40, 0.005);
+const temperature = 0.9;
+const k = 4;
+const p = 0.85;
+const repPenalty = 1.2;
+const context = 12; // how many subwords of context
+const thinker = new neuronsFiring(splitter.vocab.size, context, 16, 64, 0.002);
 const wordstoID = splitter.encodeIDs(brainTrainRaw);
 
 function getContext(idSeq, endIndex, size)
@@ -432,17 +595,25 @@ function getContext(idSeq, endIndex, size)
     return context;
 }
 
-for (let step = 0; step < 500; step++)
+console.log({
+  tokens: wordstoID.length,
+  vocabSize: thinker.vocabSize,
+  embedSize: thinker.embedSize,
+  neurons: thinker.neurons,
+  context: context
+});
+
+for (let step = 0; step < 150; step++)
 {
     let loss = 0;
     for (let i = 1; i < wordstoID.length; i++)
     {
-        const context2 = getContext(wordstoID, i, context);
-        const { probs } = thinker.prediction(context2);
-        loss += -Math.log(probs[wordstoID[i]] + 1e-9);
-        thinker.trainOnce(context2, wordstoID[i]); // trains the thinker on every "word"
+        const context2 = wordstoID.slice(Math.max(0, i - context), i);
+        loss += thinker.trainOnce(context2, wordstoID[i]); // trains the thinker on every "word"
+        const smallContext = context2.slice(-(1 + Math.random()*4));
+        thinker.trainOnce(smallContext, wordstoID[i]);
     }
-    if (step % 100 == 0)
+    if (step % 50 == 0)
     {
         console.log(`Step ${step} | Loss: ${(loss/wordstoID.length).toFixed(4)}`);
     }
@@ -453,16 +624,14 @@ function write(start, maxNewSubwords)
     const generatedIDs = splitter.encodeIDs(start);
     for (let n = 0; n < maxNewSubwords; n++)
     {
-        const context2 = getContext(generatedIDs, generatedIDs.length, context);
-        const { probs } = thinker.prediction(context2, temperature);
+        const { probs } = thinker.prediction(generatedIDs.slice(-context), temperature, repPenalty);
         const nextID = thinker.sample(probs, k, p); // gets semi-random ID (based on temp and p)
         generatedIDs.push(nextID);
     }
     let nextID;
     while (splitter.IDtochar[nextID] != '.</w>' && splitter.IDtochar[nextID] != '!</w>' && splitter.IDtochar[nextID] != '?</w>' && splitter.IDtochar[nextID] != '.' && splitter.IDtochar[nextID] != '!' && splitter.IDtochar[nextID] != '?')
     { // should run until it hits a punctuation mark
-       const context2 = getContext(generatedIDs, generatedIDs.length, context);
-       const { probs } = thinker.prediction(context2, temperature);
+       const { probs } = thinker.prediction(generatedIDs.slice(-context), temperature, repPenalty);
        nextID = thinker.sample(probs, k, p); // gets the ID with the highest prob
        generatedIDs.push(nextID);
     }
